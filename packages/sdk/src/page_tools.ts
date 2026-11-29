@@ -4,13 +4,20 @@ export const FILE_FORMAT = "misty-file";
 
 export interface PageToolAnnotations {
   readOnlyHint?: boolean;
+  destructiveHint?: boolean;
+  idempotentHint?: boolean;
+  openWorldHint?: boolean;
   untrustedContentHint?: boolean;
   consequentialHint?: boolean;
 }
 
+export type PointTarget = Element | { left: number; top: number; width: number; height: number } | { x: number; y: number };
+
 export interface PageToolOptions {
   signal: AbortSignal;
   agent?: AgentCaller | null;
+  point?: (where: PointTarget | null, doing?: string) => void;
+  fast?: boolean;
 }
 
 export interface PageTool<Input extends object = Record<string, unknown>> {
@@ -20,6 +27,7 @@ export interface PageTool<Input extends object = Record<string, unknown>> {
   inputSchema?: object;
   outputSchema?: object;
   annotations?: PageToolAnnotations;
+  phrase?: string;
   execute(input: Input, options: PageToolOptions): unknown;
 }
 

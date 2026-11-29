@@ -18,6 +18,8 @@ import type { FileStore } from "./file_store.js";
 import { apiBase, collabAddress, signIn } from "./sign_in.js";
 import type { DeviceCode } from "./sign_in.js";
 import { applyTheme } from "./theme.js";
+import { openUpdates } from "./updates.js";
+import type { Updates, UpdatesOptions } from "./updates.js";
 import type { Transport } from "./transport.js";
 import { hostRequests, hostTransport } from "./transport_host.js";
 import { requestTransport } from "./transport_request.js";
@@ -109,6 +111,8 @@ export interface Misty extends Rooms {
   };
 
   live: MistyLive;
+
+  updates<T = unknown>(key: string, options?: UpdatesOptions): Updates<T>;
 
   calls: {
     channels(listener: (channels: VoiceChannel[]) => void): Unsubscribe;
@@ -336,6 +340,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
     room,
     read: requests.read,
     change: requests.change,
+    updates: <T>(key: string, updatesOptions?: UpdatesOptions) => openUpdates<T>({ room }, key, updatesOptions),
     agents: {
       control: (listener) => connection.subscribe("agents.control", undefined, listener),
     },
@@ -456,6 +461,7 @@ export interface MistyClient extends Rooms {
   readonly spaceId: string;
   readonly identity: Identity;
   readonly server: string | null;
+  updates<T = unknown>(key: string, options?: UpdatesOptions): Updates<T>;
   signOut(): Promise<void>;
   onClose(listener: () => void): Unsubscribe;
   close(): void;
@@ -489,6 +495,7 @@ async function connectDirect(options: DirectConnectOptions): Promise<MistyClient
       room: rooms.room,
       read: rooms.read,
       change: rooms.change,
+      updates: <T>(key: string, updatesOptions?: UpdatesOptions) => openUpdates<T>(rooms, key, updatesOptions),
       signOut: async () => rooms.close(),
       onClose: rooms.onClose,
       close: rooms.close,
@@ -538,6 +545,7 @@ async function connectDirect(options: DirectConnectOptions): Promise<MistyClient
     room: rooms.room,
     read: rooms.read,
     change: rooms.change,
+    updates: <T>(key: string, updatesOptions?: UpdatesOptions) => openUpdates<T>(rooms, key, updatesOptions),
     async signOut() {
       rooms.close();
       await signedIn.signOut();

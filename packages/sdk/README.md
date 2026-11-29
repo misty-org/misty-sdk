@@ -8,7 +8,6 @@ npm install @misty/sdk yjs y-protocols lib0
 ```
 
 Yjs, `y-protocols` and `lib0` are peer dependencies, so the app, the SDK and an editor's Yjs binding share one copy.
-The no-build script, `misty-sdk.js`, carries its own.
 
 ```ts
 import { connect } from "@misty/sdk";
@@ -26,7 +25,6 @@ await room.ready;
 | `@misty/sdk/monaco` | A room bound to Monaco (needs `y-monaco`) |
 | `@misty/sdk/prosemirror` | A room bound to ProseMirror (needs `y-prosemirror`) |
 | `@misty/sdk/tiptap` | Options for TipTap's Collaboration and caret extensions |
-| `@misty/sdk/misty-sdk.js` | A script for pages with no build step: sets `window.MistySDK`, Yjs included |
 | `@misty/sdk/misty_theme.css` | Misty's theme tokens |
 
 The guides and the wire protocol are at https://github.com/misty-org/misty-sdk/tree/main/docs.

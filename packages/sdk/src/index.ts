@@ -18,7 +18,17 @@ export { live } from "./live.js";
 export type { Live, LiveSource, LiveStatus, LiveValue } from "./live.js";
 export { createFrameTransport } from "./mcp.js";
 export { FILE_FORMAT, fileInput, filesInput, registerTool } from "./page_tools.js";
-export type { PageTool, PageToolAnnotations, PageToolOptions } from "./page_tools.js";
+export type { PageTool, PageToolAnnotations, PageToolOptions, PointTarget } from "./page_tools.js";
+export { defineAdapter, whenGlobal } from "./adapter.js";
+export type { Adapter, AdapterCall, AdapterOptions, AdapterTool } from "./adapter.js";
+export { bindOpenFile } from "./adapter.js";
+export type { AdapterLive, OpenFileBinding, OpenFileHost, OpenFileOptions } from "./adapter.js";
+export { UPDATES, updatesIn } from "./updates.js";
+export type { AppUpdate, SendUpdateOptions, UpdateSender, Updates, UpdatesOptions } from "./updates.js";
+export { APP_TOOL_SCHEMAS, APP_TOOLS, inputProblems, STANDARD_VERSION, stepLine, toolError, toolResult } from "./standard.js";
+export type { AppSummary, AppToolList, ContentPart, JsonSchema, ToolAnnotations, ToolResult, ToolSpec } from "./standard.js";
+export { manifestProblems } from "./manifest.js";
+export type { AppManifest, McpKind, NetworkHost } from "./manifest.js";
 export type { FrameTransport, McpMessage } from "./mcp.js";
 export {
   FIRST_OFFERS,

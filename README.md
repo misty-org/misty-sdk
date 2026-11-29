@@ -4,12 +4,13 @@ The SDK for open-source apps that run in a Misty Space, under the MIT license. M
 every app is someone else's, listed in Misty's registry and installed on a person's computer, where it opens in
 whichever Space their window shows. This package is for whoever writes an
 app's integration with Misty, its maker or anyone else: the app's own MCP tools for agents (over the frame
-transport), live co-editing through a shared Yjs document (`room()`), Space files, members and presence, and
-posting into the Space's chat. An app with no integration still runs in a Space, wrapped by Misty.
+transport), live co-editing through a shared Yjs document (`room()`), live updates for apps with no document to
+share (`updates()`), Space files, members and presence, and posting into the Space's chat. An app with no
+integration still runs in a Space, wrapped by Misty.
 
 `@misty/sdk` is one package for any web build, whatever framework or language it's made with: a typed client over
-the sandbox channel (`connect()`), the frame transport for an app's MCP server, editor bindings, a standalone
-script and `misty_theme.css`.
+the sandbox channel (`connect()`), the frame transport for an app's MCP server, editor bindings and
+`misty_theme.css`.
 
 ## Publishing
 
@@ -62,6 +63,19 @@ Options are generic and name no app: `gc`, `history` (versions the room keeps, t
 is saved by the one open copy that holds the writer's lease, through the app's own `load` and `serialize`.
 `room.ready` waits until the file's content is in the room.
 
+## Live updates
+
+`updates(key)` is for an app with no document to share (a poll, a game, a scoreboard), as webxdc's updates are:
+`send(update)` keeps one JSON update in the room for everyone, `onUpdate(listener)` hears each one as it arrives,
+and `history()` is every update kept so far, so whoever opens the app later catches up. An update an agent sends
+(`send(update, { agent })`) carries the agent. See [`docs/live-updates.md`](docs/live-updates.md).
+
+```ts
+const votes = misty.updates("lunch-poll");
+votes.onUpdate(({ payload, from }) => tally(payload, from));
+votes.send({ option: "Tacos" });
+```
+
 ## Outside Misty
 
 `connect({ server, space })` connects straight to a Space's server from a script, a CLI, a test or a bot, with the
@@ -70,12 +84,14 @@ OS keychain; code that runs on its own uses a Space integration's token (`misty_
 a WebSocket, an event stream, single requests, Misty's channel or memory, whichever transport fits. See
 [`docs/outside-misty.md`](docs/outside-misty.md).
 
-## Bindings and a script with no build step
+## Bindings
 
 `@misty/sdk/codemirror`, `/monaco`, `/prosemirror`, `/tiptap` and `/store` bind a room to an editor in a few
 lines, with everyone's cursor drawn by Misty's identity and each person's undo taking back only their own work.
-`@misty/sdk/misty-sdk.js` is one script that sets `window.MistySDK`, Yjs included, for pages with no build step and
-for registry adapters. See [`docs/bindings.md`](docs/bindings.md).
+An adapter reaches for these first: `defineAdapter`'s `live` opens the file the app has open
+as a live room and hands it to the binding the adapter names, so an app built on one of these editors becomes
+live with a short adapter (`bindOpenFile` does the same outside an adapter). See
+[`docs/bindings.md`](docs/bindings.md).
 
 ## Live values
 
@@ -88,8 +104,15 @@ Misty speaks every protocol version it ever shipped and only adds to them; `mist
 this Misty answers a call or topic. The protocol is the contract under this package, written up in
 [`docs/protocol.md`](docs/protocol.md), so an app in any language can speak it.
 
+## Bringing an app to Misty
+
+Misty lists an app once agents can use it live, through its own tools, and it has been tried on every engine.
+[`docs/integrating-apps.md`](docs/integrating-apps.md) shows how: page tools or an adapter, a `misty-app.json` and a
+brief. [`kit/INTEGRATE.md`](kit/INTEGRATE.md) is the same work as steps for an agent: hand it to your
+engine with the app's source. `npx misty-sdk check misty-app.json` checks the entry before anyone tries the app.
+
 ## Docs
 
-The guides are in [`docs/`](docs): getting started, files and chat, live rooms, editor bindings, agent tools, agents in a room,
+The guides are in [`docs/`](docs): getting started, files and chat, live rooms, live updates, editor bindings, agent tools, agents in a room,
 voice calls, live values, the wire protocol and connecting from outside Misty. They are plain Markdown with a title and order in their front matter, so the Misty
 docs site pulls them in as they are.

@@ -165,28 +165,46 @@ shapes.onPeers((peers) => {
 
 `peersOf(room)` and `colorsOf(tone)` are exported too, for an app that draws people itself.
 
-## With no build step
+## From an adapter
 
-`@misty/sdk/misty-sdk.js` (`dist/misty-sdk.js`) is one script that sets `window.MistySDK`: everything the package
-exports, `MistySDK.Y` (Yjs, bundled, so make every Yjs type from it), `MistySDK.bindStore`, `MistySDK.peersOf`,
-`MistySDK.colorsOf`, `MistySDK.openDocument`, `MistySDK.joinAsAgent` and `MistySDK.agentOfCall`, and
-`MistySDK.bindMonacoModel`. It is for pages without a bundler and for the adapters Misty's registry reviews. It carries
-its own copy of Yjs, so a page that uses it makes every Yjs type from `MistySDK.Y` and loads no other Yjs.
+An adapter for an app built on one of these editors makes the app live in a few more lines: give `defineAdapter`
+a `live` that names the binding, and it opens the file the app has open as a live room and hands it over.
 
-```html
-<script src="misty-sdk.js"></script>
-<script>
-  MistySDK.connect().then(async (misty) => {
-    const room = misty.room("board");
-    await room.synced;
-    const cards = MistySDK.bindStore(room, { name: "cards" });
-  });
-</script>
+```ts
+import { connect } from "@misty/sdk";
+import { defineAdapter, whenGlobal } from "@misty/sdk/adapter";
+import { bindMonaco } from "@misty/sdk/monaco";
+
+const misty = await connect();
+
+defineAdapter({
+  ready: () => whenGlobal<typeof monaco>("monaco"),
+  tools: (monaco) => [/* the app's tools */],
+  live: (monaco) => ({
+    misty,
+    bind: (room) => bindMonaco(room, monaco.editor.getEditors()[0]!),
+  }),
+});
 ```
 
-### Monaco from a page
+- `bind(room)` runs once the file's room is `ready`, with the room and nothing else: call the binding the app's
+  editor takes there, and hand back what it returns, which is destroyed with the room.
+- The file is the one Misty opened the app with (`route().params.file`). When the app opens another, the binding
+  and the room are let go and the new file is bound; `file` names one instead. `load` and `serialize` pass on to
+  `room.forFile`, for a file that isn't plain text.
+- Where Misty can't open the file live (an older Misty, or an app without the `rooms` permission), nothing is
+  bound and the app stays as it was: its saves merge, or keep a conflicting copy, as any file in the drive does.
+- In a tool, `call.room` is the bound room (`null` until it is), so an agent's edit goes through
+  [`joinAsAgent(call.room, call.agent)`](agents-in-rooms.md) and lands under the agent's own name.
+- `adapter.live` says where it stands: `room`, `binding`, `ready` (which rejects when the file couldn't be
+  opened) and `live`. `stop()` lets the binding and the room go with the tools.
 
-The script can't carry `/monaco`, which imports Monaco itself. `bindMonacoModel(room, { editor, model, monaco },
-{ text? })` binds a Monaco model the page already has to a room's text, given the page's own `editor`, `model` and
+`bindOpenFile(misty, { bind, file?, load?, serialize? })` is the same thing on its own, for code that isn't an
+adapter.
+
+## Monaco from a page
+
+`/monaco` imports Monaco itself, so a page that already has its own Monaco uses `bindMonacoModel(room, { editor,
+model, monaco }, { text? })` instead: it binds a Monaco model the page already has to a room's text, given the page's own `editor`, `model` and
 `monaco` objects: everyone's edits live, each person's cursor and selection drawn in their color (and each agent's,
 from its presence's `selection`), and remote edits applied outside the person's undo.

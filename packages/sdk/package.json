@@ -29,12 +29,29 @@
   "sideEffects": false,
   "main": "./dist/index.js",
   "types": "./dist/index.d.ts",
-  "unpkg": "./dist/misty-sdk.js",
-  "jsdelivr": "./dist/misty-sdk.js",
+  "bin": {
+    "misty-sdk": "./dist/cli_check.js"
+  },
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
+    },
+    "./adapter": {
+      "types": "./dist/adapter.d.ts",
+      "default": "./dist/adapter.js"
+    },
+    "./standard": {
+      "types": "./dist/standard.d.ts",
+      "default": "./dist/standard.js"
+    },
+    "./manifest": {
+      "types": "./dist/manifest.d.ts",
+      "default": "./dist/manifest.js"
+    },
+    "./mcp-apps": {
+      "types": "./dist/mcp_apps.d.ts",
+      "default": "./dist/mcp_apps.js"
     },
     "./store": {
       "types": "./dist/bindings/store.d.ts",
@@ -56,7 +73,6 @@
       "types": "./dist/bindings/tiptap.d.ts",
       "default": "./dist/bindings/tiptap.js"
     },
-    "./misty-sdk.js": "./dist/misty-sdk.js",
     "./misty_theme.css": "./misty_theme.css",
     "./package.json": "./package.json"
   },
@@ -67,7 +83,7 @@
     "LICENSE"
   ],
   "scripts": {
-    "build": "tsc -b && node scripts/standalone.mjs",
+    "build": "tsc -b",
     "prepublishOnly": "npm run build"
   },
   "publishConfig": {
