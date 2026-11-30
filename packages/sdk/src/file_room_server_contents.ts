@@ -36,7 +36,7 @@ export function serverContents(store: FileStore, itemId: string): ServerContents
       const answer = await withTimeout(
         store.versions(itemId),
         SERVER_CONTENT_BOUND_MS,
-        "The drive's versions didn't arrive in time.",
+        "The file's versions didn't arrive in time.",
       );
       const version = positive(answer?.version);
       const content = positive(answer?.content_version);

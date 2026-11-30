@@ -133,13 +133,10 @@ Each needs the permission in its row; a call outside what was approved fails wit
 
 ### Files
 
-A `FileRef` is `{ id, name, mime, size, folder?, updated_at, in_use? }`. `in_use` lists who has the file open now:
-`{ user_id, name, editing, you }`. `folder` defaults to the app's own folder (`/<App name>`) for `files.list`,
-`files.save` and `files.upload`. Saving a file the app opened writes over it; if someone changed it meanwhile, a
-text file merges both and anything else keeps the last save, the replaced one going to the trash.
-
-A file the app opened with `files.open` or `files.pick`, or holds as a live document, is marked in use by this
-person while the app keeps it, and can't be trashed meanwhile.
+A `FileRef` is `{ id, name, mime, size, version?, updated_at, in_use? }`: one of the Space's artifacts, `id` its
+artifact id and `version` its current version. `in_use` lists who has the file open now: `{ user_id, name,
+editing, you }`. Artifacts have no folders; `folder` is accepted and ignored. Saving a file the app opened saves a new
+version: the newest save wins and the earlier versions stay in its history.
 
 ## Topics
 
@@ -157,8 +154,7 @@ person while the app keeps it, and can't be trashed meanwhile.
 - **Presence** is `{ user_id, state, working, status?, app_id? }`: `state` is `online` or `offline`, `status` is
   `online`, `idle`, `dnd` or `offline`, `working` is true while one of the member's agents works in the Space, and
   `app_id` is the app the member has open, if any. Nothing inside another person's app is ever shared.
-- **`files.watch`** with no `folder` watches the whole drive; with `default_folder: true`, the same folder
-  `files.list` lists by default. A file's `in_use` changing is a `changed` event.
+- **`files.watch`** watches the Space's artifacts; a new version is a `changed` event.
 - **`agents.control`** says when an agent is driving the app in this person's window: `agent` is the agent and
   whose it is, `driver` is `agent` while it has control and `person` once the person takes it back. Misty draws
   the agent's pointer and owns control; the app may show this in its own interface.

@@ -93,7 +93,8 @@ export function fileRefOf(entry: FileEntry, store?: FileStore): FileRef {
     name: entry.name,
     mime: mimeOf(entry.name),
     size: Number.isFinite(entry.size) ? entry.size : 0,
-    folder: folderOf(entry.path),
+    ...(folderOf(entry.path) === "/" ? {} : { folder: folderOf(entry.path) }),
+    ...(entry.version ? { version: entry.version } : {}),
     updated_at: new Date(Number.isFinite(entry.mtime_ms) ? entry.mtime_ms : 0).toISOString(),
     in_use: (entry.in_use ?? []).map((use) => ({
       user_id: use.user_id ?? "",

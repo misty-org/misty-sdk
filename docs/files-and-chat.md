@@ -7,8 +7,9 @@ order: 2
 
 ## Files
 
-A Space's files are its drive: everyone in the Space sees them, and every app can reach them with the `files`
-permission.
+A Space's files are its artifacts: what its people and agents made, kept on the Space's server with every version,
+as Google Drive keeps them. Everyone in the Space sees them, and every app can reach them with the `files` permission.
+A file's `id` is its artifact's id.
 
 ```ts
 const [picked] = await misty.files.pick({ accept: ["image/*"] });
@@ -18,19 +19,18 @@ const { file, data } = await misty.files.download(picked.id);
 await misty.files.save({ name: "poster.png", mime: "image/png", data: new Uint8Array(data) });
 ```
 
-- `save` writes into the app's own folder (`/<App name>/`) unless `folder` says otherwise. Saving a file the app
-  opened replaces it. If someone changed it meanwhile, a text file merges both; anything else keeps the last
-  save, and the one it replaced waits in the trash.
-- `list({ folder, accept, limit, cursor })` returns a page; `next_cursor` continues it.
-- `watch(listener, { folder, accept })` calls back as files are added, changed or removed, and returns a function
-  that stops it.
+- `save` makes a new artifact. Saving a file the app opened saves a new version of it: the newest save becomes the
+  file, and the ones before stay in its version history, so nothing is merged and nothing is lost. `version` on a
+  `FileRef` is its current version.
+- Artifacts have no folders; `folder` is accepted and ignored.
+- `list({ accept, limit, cursor })` returns a page; `next_cursor` continues it.
+- `watch(listener, { accept })` calls back as files are added, changed or removed, and returns a function that
+  stops it.
 - `open(fileId, appId?)` opens a file in the app that handles it, this one or another installed app.
 - `upload` and `download` move bytes without the picker.
 
-Every `FileRef` carries `in_use`: who has the file open now (`{ user_id, name, editing, you }`), so an app can show
-"Ana has this open". `watch` sends a `changed` event when that changes. A file the app opened (with `open`, the
-picker, or as a live document) is marked in use by this person until the app lets it go, and can't be trashed
-meanwhile. `misty.live.files({ folder })` keeps a folder's files current for you ([Live values](live-values.md)).
+A `FileRef` may carry `in_use`: who has the file open now (`{ user_id, name, editing, you }`), so an app can show
+"Ana has this open". `misty.live.files()` keeps the Space's files current for you ([Live values](live-values.md)).
 
 To edit a file together, open it as a live document with `misty.room.forFile(fileId)`
 ([Live rooms](live-rooms.md#a-file-as-a-live-document)).

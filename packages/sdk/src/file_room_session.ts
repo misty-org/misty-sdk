@@ -119,7 +119,7 @@ function recordEarly(client: RoomClient) {
   };
 }
 
-const goneError = () => new MistyError("not_found", "That file isn't in the Space's drive any more.");
+const goneError = () => new MistyError("not_found", "That file isn't in the Space's artifacts any more.");
 const leftError = () => new MistyError("cancelled", "The app left the room.");
 
 export function fileRoomOpener(deps: FileRoomDeps): FileRoomOpener {
@@ -686,7 +686,7 @@ export function fileRoomOpener(deps: FileRoomDeps): FileRoomOpener {
     };
     const gone = () => {
       if (closed) return;
-      fail(new MistyError("not_found", "That file isn't in the Space's drive any more."));
+      fail(new MistyError("not_found", "That file isn't in the Space's artifacts any more."));
     };
     const endReloaded = (message: string) => {
       if (closed) return;

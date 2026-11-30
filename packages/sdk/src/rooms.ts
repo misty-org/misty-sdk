@@ -232,7 +232,7 @@ export function directRooms(options: DirectRoomsOptions): DirectRooms {
   const storeOf = (): FileStore => {
     if (store) return store;
     const given = typeof options.files === "function" ? options.files() : options.files;
-    if (!given) throw new MistyError("unsupported", "This connection has no drive to open files from.");
+    if (!given) throw new MistyError("unsupported", "This connection has no artifacts to open files from.");
     store = given;
     return given;
   };

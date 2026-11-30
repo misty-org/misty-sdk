@@ -100,6 +100,7 @@ export interface FileRef {
   size: number;
   app_id?: string;
   folder?: string;
+  version?: number;
   updated_at: string;
   in_use?: FileUse[];
 }
