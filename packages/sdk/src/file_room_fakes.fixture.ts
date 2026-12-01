@@ -179,7 +179,7 @@ export interface FakeDrive {
   changed: Set<(changed: unknown) => void>;
 }
 
-export interface FakeApi {
+export interface FakeAPI {
   versions: Record<string, unknown> | null;
   asked: string[];
 }
@@ -188,11 +188,11 @@ export interface FakeOpenerOptions {
   drive: FakeDrive;
   providers: FakeProvider[];
   format?: () => "app" | "text";
-  api?: FakeApi;
+  api?: FakeAPI;
   notice?: (message: string) => void;
 }
 
-export function fakeStore(drive: FakeDrive, api?: FakeApi): FileStore {
+export function fakeStore(drive: FakeDrive, api?: FakeAPI): FileStore {
   return {
     entry: async () => {
       if (drive.lookup) await drive.lookup();

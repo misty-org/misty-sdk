@@ -17,7 +17,7 @@ export interface ExcalidrawPointer {
   tool: "pointer" | "laser";
 }
 
-export interface ExcalidrawApiLike<Element extends ExcalidrawElementLike, File extends ExcalidrawFileLike> {
+export interface ExcalidrawAPILike<Element extends ExcalidrawElementLike, File extends ExcalidrawFileLike> {
   getSceneElementsIncludingDeleted(): readonly Element[];
   getAppState(): unknown;
   updateScene(scene: never): void;
@@ -65,7 +65,7 @@ function sameKeys(a: Record<string, unknown> | undefined, b: Record<string, unkn
 
 export function bindExcalidraw<Element extends ExcalidrawElementLike, File extends ExcalidrawFileLike>(
   room: Room,
-  parts: { api: ExcalidrawApiLike<Element, File>; excalidraw: ExcalidrawLibrary },
+  parts: { api: ExcalidrawAPILike<Element, File>; excalidraw: ExcalidrawLibrary },
   options: ExcalidrawOptions = {},
 ): ExcalidrawBinding<Element, File> {
   const { api, excalidraw } = parts;

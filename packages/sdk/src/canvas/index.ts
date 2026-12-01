@@ -163,7 +163,7 @@ export function provideCanvas(tools: CanvasTools, own: PageTool<never>[] = []): 
 
 export { bindExcalidraw } from "./excalidraw.js";
 export type {
-  ExcalidrawApiLike,
+  ExcalidrawAPILike,
   ExcalidrawBinding,
   ExcalidrawElementLike,
   ExcalidrawFileLike,

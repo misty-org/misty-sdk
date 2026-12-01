@@ -64,7 +64,7 @@ Write these down as short notes before you write any code.
   `execute(input, call)` starts with `await call.act(where, doing)`, then does the work through the app's own
   interface, and honors `call.signal`. The integration imports `@misty/sdk` like any module; the registry bundles it.
 - Write no code comments. Follow the style of the code around you (for an integration, the registry's
-  `apps/voicebox/integration.js`).
+  `apps/cyberchef/integration.js`).
 
 ## 5. Write the entry
 

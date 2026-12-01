@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import { connect, createMisty, pickProtocol } from "./client.js";
 import type { Misty } from "./client.js";
 import { fakeBridge, fakeHost, helloContext, settle } from "./host_fakes.fixture.js";
-import type { FakeHost } from "./host_fakes.fixture.js";
 import type { FileRef } from "./types.js";
 
 const file = (id: string, name: string): FileRef => ({ id, name, mime: "text/plain", size: 1, updated_at: "2026-11-30" });
@@ -367,14 +366,13 @@ describe("a connected Misty", () => {
   });
 
   it("gives up listing files that change faster than it can list them", async () => {
-    let host: FakeHost;
     const opened = open({
       "files.list": () => {
         for (let index = 0; index < 1_001; index += 1) host.emit("files.watch", { kind: "removed", id: `f${index}` });
         return new Promise((resolve) => setTimeout(() => resolve({ files: [] }), 30));
       },
     });
-    host = opened.host;
+    const host = opened.host;
     const busy = opened.misty.live.files();
     busy.subscribe(() => undefined);
     await new Promise((resolve) => setTimeout(resolve, 200));

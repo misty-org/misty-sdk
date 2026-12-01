@@ -230,8 +230,8 @@ Every tool follows MCP to the letter, so engines never have to guess:
   where the tool takes nothing else. Misty checks every call against it before it reaches the app and sends a bad
   one back with what to fix.
 - An output schema, and a result that matches it: Misty hands it to the engine as `structuredContent`.
-- A failure is an error result (`isError`) whose words say what went wrong and what to try ("Voicebox has no voice
-  called Ada. list_voices shows the ones it has."), never a thrown protocol error and never a bare "failed".
+- A failure is an error result (`isError`) whose words say what went wrong and what to try ("CyberChef has no operation
+  called Base65. find_operations shows the ones it has."), never a thrown protocol error and never a bare "failed".
 - Annotations on every tool: `readOnlyHint`, and for a tool that changes something `destructiveHint`,
   `idempotentHint` and `openWorldHint`. Misty's tool policy reads them, so a delete or a send asks the person first.
 - A tool that changes something says what changed (the new value, and the old one where it helps), so the agent

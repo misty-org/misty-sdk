@@ -4,7 +4,7 @@ import * as Y from "yjs";
 import type { Room } from "../room.js";
 import type { Identity } from "../types.js";
 import { bindExcalidraw } from "./index.js";
-import type { ExcalidrawApiLike, ExcalidrawLibrary } from "./index.js";
+import type { ExcalidrawAPILike, ExcalidrawLibrary } from "./index.js";
 
 interface Shape {
   id: string;
@@ -19,7 +19,7 @@ interface Image {
 
 const NEVER = Symbol("never");
 
-class FakeApi implements ExcalidrawApiLike<Shape, Image> {
+class FakeAPI implements ExcalidrawAPILike<Shape, Image> {
   scene: Shape[] = [];
   collaborators: Map<string, Record<string, unknown>> | null = null;
   files: Image[] = [];
@@ -95,7 +95,7 @@ describe("bindExcalidraw", () => {
     const { room, other } = board();
     other.elements.set("a", { id: "a", version: 2 });
     other.files.set("img", { id: "img", dataURL: "data:" });
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     expect(api.scene).toEqual([{ id: "a", version: 2 }]);
     expect(api.files).toEqual([{ id: "img", dataURL: "data:" }]);
@@ -105,7 +105,7 @@ describe("bindExcalidraw", () => {
 
   it("is empty on a new board and lays out no scene for it", () => {
     const { room } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     expect(binding.empty).toBe(true);
     expect(api.scene).toEqual([]);
@@ -115,7 +115,7 @@ describe("bindExcalidraw", () => {
 
   it("sends only the elements that changed, and the files that are new", () => {
     const { room, other } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     binding.local([{ id: "a", version: 1, x: 0 }], nothingSelected, { img: { id: "img", dataURL: "data:1" } });
     expect(other.elements.get("a")).toEqual({ id: "a", version: 1, x: 0 });
@@ -132,8 +132,8 @@ describe("bindExcalidraw", () => {
 
   it("never writes an element over a newer one already stored in the room", () => {
     const { room, other } = board();
-    const first = bindExcalidraw(room, { api: new FakeApi(), excalidraw: library });
-    const second = bindExcalidraw(room, { api: new FakeApi(), excalidraw: library });
+    const first = bindExcalidraw(room, { api: new FakeAPI(), excalidraw: library });
+    const second = bindExcalidraw(room, { api: new FakeAPI(), excalidraw: library });
     first.local([{ id: "a", version: 5, x: 9 }], nothingSelected, {});
     second.local([{ id: "a", version: 4, x: 1 }], nothingSelected, {});
     expect(other.elements.get("a")).toEqual({ id: "a", version: 5, x: 9 });
@@ -143,7 +143,7 @@ describe("bindExcalidraw", () => {
 
   it("merges others' elements and files into the scene and tells the app", () => {
     const { room, other } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const onRemote = vi.fn();
     const binding = bindExcalidraw(room, { api, excalidraw: library }, { onRemote });
     binding.local([{ id: "a", version: 1 }], nothingSelected, {});
@@ -164,7 +164,7 @@ describe("bindExcalidraw", () => {
   it("shows each collaborator by Misty's identity, with their pointer and selection", () => {
     const { room, other, people, share } = board();
     people.set(other.doc.clientID, { user_id: "bo", name: "Bo", tone: "red" });
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     other.awareness.setLocalState({ pointer: { x: 1, y: 2, tool: "pointer" }, button: "down", selected: { a: true } });
     share();
@@ -184,7 +184,7 @@ describe("bindExcalidraw", () => {
 
   it("shows someone Misty can't name by their client id, in grey", () => {
     const { room, other, share } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     other.awareness.setLocalState({});
     share();
@@ -198,7 +198,7 @@ describe("bindExcalidraw", () => {
 
   it("shares the person's selection only when it changes, and skips redrawing for their own awareness", () => {
     const { room } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     const drawn = api.updates;
     const changes: unknown[] = [];
@@ -216,7 +216,7 @@ describe("bindExcalidraw", () => {
   it("sends the pointer at most every 40ms, with the button at once", () => {
     vi.useFakeTimers();
     const { room } = board();
-    const binding = bindExcalidraw(room, { api: new FakeApi(), excalidraw: library });
+    const binding = bindExcalidraw(room, { api: new FakeAPI(), excalidraw: library });
     const mine = () => room.awareness.getLocalState() as Record<string, unknown>;
     binding.pointer({ x: 1, y: 1, tool: "pointer" }, "down");
     binding.pointer({ x: 2, y: 2, tool: "pointer" }, "down");
@@ -233,7 +233,7 @@ describe("bindExcalidraw", () => {
 
   it("ignores the room and the app once destroyed", () => {
     const { room, other, share } = board();
-    const api = new FakeApi();
+    const api = new FakeAPI();
     const binding = bindExcalidraw(room, { api, excalidraw: library });
     binding.destroy();
     const drawn = api.updates;

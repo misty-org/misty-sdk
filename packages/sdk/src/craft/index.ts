@@ -206,7 +206,7 @@ export function startCraft(): void {
     return page && typeof (page as CraftPage).request === "function" ? (page as CraftPage) : null;
   };
 
-  const needApi = (): CraftPage => {
+  const needAPI = (): CraftPage => {
     const page = api();
     if (!page) throw new Error(`${label} is still starting. Try again in a moment.`);
     return page;
@@ -570,7 +570,7 @@ export function startCraft(): void {
   };
 
   const perform = async (name: string, input: Fields, options?: PageToolOptions): Promise<unknown> => {
-    const page = needApi();
+    const page = needAPI();
     switch (name) {
       case "commands": {
         const search = typeof input.search === "string" && input.search ? input.search : "";
@@ -626,7 +626,7 @@ export function startCraft(): void {
     });
   };
 
-  const whenApi = (then: () => void) => {
+  const whenAPI = (then: () => void) => {
     if (!app || api()) return then();
     if (Object.getOwnPropertyDescriptor(window, app)) return;
     Object.defineProperty(window, app, {
@@ -642,7 +642,7 @@ export function startCraft(): void {
 
   const begin = () => {
     watchCanvas();
-    if (canvas) whenApi(offerTools);
+    if (canvas) whenAPI(offerTools);
   };
 
   if (document.readyState === "loading") {

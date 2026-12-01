@@ -1,5 +1,5 @@
-// CI check: the SDK is MIT and must never pull in the AGPL host. It fails when a source file imports
-// host code, or a path that leaves its own package, and when a package depends on a host package.
+// CI check: the SDK is AGPL-3.0-or-later and stands apart from the host. It fails when a source file
+// imports host code, or a path that leaves its own package, and when a package depends on a host package.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -22,7 +22,8 @@ for (const pkg of readdirSync(packagesDir)) {
   const pkgRoot = join(packagesDir, pkg);
   if (!statSync(pkgRoot).isDirectory()) continue;
   const manifest = JSON.parse(readFileSync(join(pkgRoot, "package.json"), "utf8"));
-  if (manifest.license !== "MIT") problems.push(`${pkg}: license must be MIT`);
+  if (manifest.license !== "AGPL-3.0-or-later")
+    problems.push(`${pkg}: license must be AGPL-3.0-or-later`);
   for (const field of ["dependencies", "peerDependencies", "devDependencies"]) {
     for (const name of Object.keys(manifest[field] ?? {})) {
       if (forbidden.some((rule) => rule.test(name))) problems.push(`${pkg}: depends on ${name}`);
@@ -42,7 +43,7 @@ for (const pkg of readdirSync(packagesDir)) {
 }
 
 if (problems.length > 0) {
-  console.error(`misty-sdk must not import AGPL host code:\n${problems.map((p) => `  ${p}`).join("\n")}`);
+  console.error(`misty-sdk must not import host code:\n${problems.map((p) => `  ${p}`).join("\n")}`);
   process.exit(1);
 }
 console.log("misty-sdk: no host imports.");
