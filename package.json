@@ -3,16 +3,20 @@
   "private": true,
   "license": "MIT",
   "type": "module",
-  "workspaces": ["packages/*"],
+  "workspaces": [
+    "packages/*"
+  ],
   "scripts": {
     "build": "npm run build -w @misty/sdk",
     "lint": "eslint packages --config eslint.config.js",
     "test": "vitest run",
+    "test:coverage": "vitest run --coverage --coverage.provider=v8 --coverage.include=packages/*/src/** --coverage.reporter=text-summary --coverage.reporter=html --coverage.reporter=json-summary",
     "check:license": "node scripts/check_no_agpl.mjs",
     "check": "npm run check:license && npm run lint && npm run build && npm run test"
   },
   "devDependencies": {
     "@eslint/js": "^9.17.0",
+    "@vitest/coverage-v8": "^2.1.9",
     "eslint": "^9.17.0",
     "typescript": "^5.7.2",
     "typescript-eslint": "^8.18.0",

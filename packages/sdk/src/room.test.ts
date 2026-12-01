@@ -4,7 +4,7 @@ import * as encoding from "lib0/encoding";
 import { Awareness, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
-import { Connection } from "./connection.js";
+import { pair } from "./connection_pair.fixture.js";
 import type { MistyError } from "./errors.js";
 import type { Frame } from "./protocol.js";
 import { openFileRoom, openRoom } from "./room.js";
@@ -18,15 +18,6 @@ const requests = (received: Frame[], method: string) =>
   received.filter(
     (frame): frame is Extract<Frame, { t: "req" }> => frame.t === "req" && frame.method === method,
   );
-
-function pair() {
-  const { port1, port2 } = new MessageChannel();
-  const connection = new Connection(port1);
-  const received: Frame[] = [];
-  port2.onmessage = (event) => received.push(event.data as Frame);
-  const wait = (ms = 25) => new Promise((resolve) => setTimeout(resolve, ms));
-  return { connection, host: port2, received, wait };
-}
 
 const answered = new WeakMap<Frame[], Set<number>>();
 

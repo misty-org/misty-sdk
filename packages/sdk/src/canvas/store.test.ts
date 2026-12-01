@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import * as Y from "yjs";
 import type { Room } from "../room.js";
 import { bindStore } from "./store.js";
-import { trustIdentity } from "./identity.js";
+import { trustIdentity } from "../identity.js";
 
 function fakeRoom(): Room {
   const doc = new Y.Doc();

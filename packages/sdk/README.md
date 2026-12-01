@@ -20,11 +20,16 @@ await room.ready;
 | Entry point | What it is |
 | --- | --- |
 | `@misty/sdk` | The client: `connect()`, rooms, files, chat, members, calls, live values, the MCP frame transport |
-| `@misty/sdk/store` | A plain object store on a room, one entry per key |
-| `@misty/sdk/codemirror` | A room bound to CodeMirror 6 (needs `y-codemirror.next`) |
-| `@misty/sdk/monaco` | A room bound to Monaco (needs `y-monaco`) |
-| `@misty/sdk/prosemirror` | A room bound to ProseMirror (needs `y-prosemirror`) |
-| `@misty/sdk/tiptap` | Options for TipTap's Collaboration and caret extensions |
+| `@misty/sdk/integration` | `defineIntegration`: tools and a live file for an app whose maker wrote no Misty code |
+| `@misty/sdk/tools` | `registerTool` and the categories' shared names, for an app's own tools |
+| `@misty/sdk/text` | Text documents: `provideText`, and Monaco support (`bindMonacoModel`) |
+| `@misty/sdk/canvas` | 2D objects on a canvas: `provideCanvas`, the object store (`bindStore`) and Excalidraw support (`bindExcalidraw`) |
+| `@misty/sdk/scene` | 3D objects in a scene: `provideScene`, and the object store (`bindStore`) |
+| `@misty/sdk/image` | Layered images: `provideImage` |
+| `@misty/sdk/timeline` | Clips on tracks over time: `provideTimeline`, and BeepBox support (`beepboxTimeline`) |
+| `@misty/sdk/pages` | Fixed pages, such as PDFs: `providePages`, and PDF.js support (`pdfText`, `pdfFind`) |
+| `@misty/sdk/table` | Cells in rows and columns: `provideTable` |
+| `@misty/sdk/craft` | `startCraft`: the storytold Craft apps, in whichever category each one is |
 | `@misty/sdk/misty_theme.css` | Misty's theme tokens |
 
 The guides and the wire protocol are at https://github.com/misty-org/misty-sdk/tree/main/docs.

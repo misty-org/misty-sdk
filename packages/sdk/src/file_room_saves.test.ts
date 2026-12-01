@@ -1,7 +1,16 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import type * as Y from "yjs";
-import { FILE_META, FakeProvider, fakeOpener } from "./file_room_fakes.fixture.js";
+import {
+  FILE_META,
+  FakeProvider,
+  changer,
+  leftAlone,
+  loadInto,
+  of,
+  openFileSession,
+  save,
+  writer,
+} from "./file_room_fakes.fixture.js";
 import { contentSha, matchesSave } from "./file_room_saves.js";
 import type { FileEntry } from "./file_store.js";
 
@@ -15,44 +24,9 @@ const drive = vi.hoisted(() => ({
 
 const providers: FakeProvider[] = [];
 
-async function open() {
-  const events: Record<string, unknown>[] = [];
-  const session = await fakeOpener({ drive, providers })(
-    "file-1",
-    { gc: true },
-    (event) => events.push(event as Record<string, unknown>),
-    () => {},
-  );
-  const provider = providers.at(-1)!;
-  provider.up();
-  session.started();
-  return { session, provider, events, doc: provider.doc };
-}
+const open = () => openFileSession({ drive, providers });
 
-const of = (events: Record<string, unknown>[], type: string) => events.filter((event) => event.type === type);
-
-const loadInto = (doc: Y.Doc, version: number) =>
-  doc.transact(() => {
-    doc.getMap("content").set("value", 1);
-    doc.getMap(FILE_META).set("loaded", version);
-  });
-
-const changed = (item: Record<string, unknown>) => {
-  for (const listener of drive.changed) listener({ space_id: "space-1", items: [item] });
-};
-
-const writer = (base: number) => ({ type: "file_writer", writer: true, dirty: false, loaded: true, generation: "g1", base });
-
-const leftAlone = (provider: FakeProvider) =>
-  !provider.sent.some((message) => ["file_outside", "file_resolve", "file_reload"].includes(message.type as string));
-
-async function save(session: Awaited<ReturnType<typeof open>>, value: number) {
-  session.doc.getMap("content").set("value", value);
-  await vi.advanceTimersByTimeAsync(1500);
-  const asked = of(session.events, "serialize").at(-1);
-  expect(asked).toBeDefined();
-  await session.session.serialized(asked!.request as number, new Uint8Array([value]));
-}
+const changed = changer(drive);
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

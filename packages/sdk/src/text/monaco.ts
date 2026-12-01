@@ -1,6 +1,6 @@
 import * as Y from "yjs";
+import { peersOf } from "../identity.js";
 import type { Room } from "../room.js";
-import { peersOf } from "./identity.js";
 
 interface Position {
   lineNumber: number;

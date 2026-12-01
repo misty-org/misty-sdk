@@ -10,27 +10,38 @@ This is the contract between an app and Misty. `@misty/sdk` is one client of it;
 kept: Misty speaks every version it ever shipped, and a version only grows by new calls and topics, which an app
 finds by asking.
 
-## The start message
+## Connecting
 
-When the app's page has loaded, Misty posts one message to the page's own window (in a native webview) or from the
-parent frame (in an iframe):
+Misty gives every app page `window.misty`, set before the app's code runs and never replaced:
 
-```json
-{ "type": "misty:init", "version": 1, "versions": [1] }
+```ts
+interface MistyBridge {
+  connect(): Promise<{ channel: Channel; version: number; versions?: number[] }>;
+  onRestart(listener: (connection: { channel: Channel; version: number; versions?: number[] }) => void): () => void;
+}
+interface Channel {
+  postMessage(frame: Frame): void;
+  onmessage: ((event: { data: Frame }) => void) | null;
+  start(): void;
+  close(): void;
+}
 ```
 
-with a `MessagePort` in `event.ports[0]`. `versions` lists every protocol version this Misty speaks; `version` is
-the newest, and is all an older Misty sends. The app picks the highest version both sides speak (from `versions`,
-or `[version]` when there is no list) and uses the port for everything after. A page that speaks none of them
-closes the port.
+`connect()` opens a channel of the app's own and resolves once Misty has started the app. `versions` lists every
+protocol version this Misty speaks; `version` is the newest. The app picks the highest version both sides speak
+(from `versions`, or `[version]` when there is no list) and sends every frame after that on the channel. Any number
+of channels may be open on one page (the SDK, a library's own client, an integration), each with its own ids; a
+page that speaks none of the versions closes its channel.
 
-Accept the start message only from `window.parent` or the page's own `window`. Misty may post it before the app's
-code has run, so listen early (the SDK does at import) and keep the last one.
+For an app built before `window.misty`, Misty also posts the older start message to the page's own window,
+`{ "type": "misty:init", "version": 1, "versions": [1] }` with a `MessagePort` in `event.ports[0]`, again once the
+page has loaded if nothing spoke on the first, and a new one when it restarts the app's channel. Each port is a
+channel of its own, like one from `connect()`.
 
 ## Frames
 
-Every message on the port is one frame, an object with a `t` field. Ids are integers the sender of a `req` or
-`sub` picks, unique on the port.
+Every message on the channel is one frame, an object with a `t` field. Ids are integers the sender of a `req` or
+`sub` picks, unique on the channel.
 
 | Frame | From | Meaning |
 | --- | --- | --- |
@@ -46,8 +57,8 @@ Every message on the port is one frame, an object with a `t` field. Ids are inte
 An `error` is `{ code, message }`, `code` one of `permission_denied`, `not_found`, `conflict`, `invalid`,
 `unsupported`, `cancelled`, `closed` or `internal`. `message` is a sentence for a person.
 
-Bytes (room updates, file contents) are binary: `Uint8Array` or `ArrayBuffer` in a structured clone over a
-`MessagePort`. However Misty carries a frame underneath (the native channel encodes binary fields and moves large
+Bytes (room updates, file contents) are binary: `Uint8Array` or `ArrayBuffer` in a structured clone, as
+`postMessage` carries them. However Misty carries a frame underneath (the native channel encodes binary fields and moves large
 bytes out of band), the page sees the same frames. A frame Misty can't deliver fails its call with an error rather
 than going missing.
 
@@ -85,10 +96,10 @@ for instance after the person removes the app or a newer version asks for more.
 
 ## Restarts and time limits
 
-Misty may start the app's channel again (when its own side of the app restarts) by posting a new start message
-with a new port. The old port is then dead: the app moves to the new one, says `hello` again, sends `sub` again for
-every subscription it keeps, with the same ids, and then the calls that waited. Calls that were waiting on the old
-port get no answer; treat them as failed. If the new `hello` names another app, Space or person, the app closes.
+Misty may start the app's channel again (when its own side of the app restarts). Every open channel is then dead,
+and each `onRestart` listener gets a new one: the app moves to it, says `hello` again, sends `sub` again for every
+subscription it keeps, with the same ids, and then the calls that waited. Calls that were waiting on the old
+channel get no answer; treat them as failed. If the new `hello` names another app, Space or person, the app closes.
 
 Misty answers every call; an app should still give up on one that takes far too long (the SDK waits a minute for
 most calls, longer for picking and moving files and for room syncs) and treat it as failed.
@@ -169,7 +180,7 @@ A room is a Yjs document with awareness, kept on the Space's server.
   `file/<file id>`, which no app room id can be.
 - `gc: false` keeps deleted content in the app's document and in Misty's copy of the room. A Space's server that
   doesn't keep deleted content yet still collects it in its own copy.
-- An app opens a room id once at a time on its port.
+- An app opens a room id once at a time on its channel.
 
 Room events:
 

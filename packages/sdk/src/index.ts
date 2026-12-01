@@ -1,10 +1,12 @@
 export { connect, createMisty, pickProtocol, SDK_VERSION } from "./client.js";
 export type {
+  BridgeConnection,
   ConnectOptions,
   CreateMistyOptions,
   DirectConnectOptions,
   LiveFilesOptions,
   Misty,
+  MistyBridge,
   MistyClient,
   MistyLive,
   RoomOpener,
@@ -19,10 +21,12 @@ export type { Live, LiveSource, LiveStatus, LiveValue } from "./live.js";
 export { createFrameTransport } from "./mcp.js";
 export { FILE_FORMAT, fileInput, filesInput, registerTool } from "./page_tools.js";
 export type { PageTool, PageToolAnnotations, PageToolOptions, PointTarget } from "./page_tools.js";
-export { defineAdapter, whenGlobal } from "./adapter.js";
-export type { Adapter, AdapterCall, AdapterOptions, AdapterTool } from "./adapter.js";
-export { bindOpenFile } from "./adapter.js";
-export type { AdapterLive, OpenFileBinding, OpenFileHost, OpenFileOptions } from "./adapter.js";
+export { CATEGORIES, CATEGORY_VERBS, categoryToolName, isCategory } from "./category.js";
+export type { Category, CategoryVerb } from "./category.js";
+export { defineIntegration, whenGlobal } from "./integration.js";
+export type { Integration, IntegrationCall, IntegrationOptions, IntegrationTool } from "./integration.js";
+export { bindOpenFile } from "./integration.js";
+export type { IntegrationLive, OpenFileBinding, OpenFileHost, OpenFileOptions } from "./integration.js";
 export { UPDATES, updatesIn } from "./updates.js";
 export type { AppUpdate, SendUpdateOptions, UpdateSender, Updates, UpdatesOptions } from "./updates.js";
 export { APP_TOOL_SCHEMAS, APP_TOOLS, inputProblems, STANDARD_VERSION, stepLine, toolError, toolResult } from "./standard.js";
@@ -32,7 +36,6 @@ export type { AppManifest, McpKind, NetworkHost } from "./manifest.js";
 export type { FrameTransport, McpMessage } from "./mcp.js";
 export {
   FIRST_OFFERS,
-  INIT_MESSAGE,
   PROTOCOL_VERSION,
   PROTOCOL_VERSIONS,
   ROOM_OPTIONS_FEATURE,
@@ -44,7 +47,6 @@ export type {
   FrameEvent,
   Hello,
   HelloResult,
-  InitMessage,
   MethodName,
   Methods,
   Offers,
@@ -110,5 +112,5 @@ export { AGENT_CLAIM, AGENT_META, agentOfCall, agentsIn, joinAsAgent } from "./a
 export type { AgentEditing, AgentInRoom, AgentInRoomOptions } from "./agents.js";
 export { freeFileName, openDocument } from "./document.js";
 export type { DocumentOptions, OpenedDocument } from "./document.js";
-export { bindMonacoModel } from "./bindings/monaco_model.js";
-export type { MonacoCodeEditor, MonacoModelBinding, MonacoModelOptions, MonacoNamespace, MonacoTextModel } from "./bindings/monaco_model.js";
+export { colorsOf, peersOf, trustIdentity } from "./identity.js";
+export type { Peer } from "./identity.js";

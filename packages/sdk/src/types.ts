@@ -1,3 +1,5 @@
+import type { Category } from "./category.js";
+
 export type SpaceRole = "owner" | "member";
 
 export interface Space {
@@ -174,4 +176,5 @@ export interface AppContext {
   theme: Theme;
   route: Route;
   permissions: Permission[];
+  category?: Category;
 }

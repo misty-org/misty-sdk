@@ -7,14 +7,14 @@ import type { PageTool, PageToolAnnotations, PageToolOptions, PointTarget } from
 import type { FileRoom, FileRoomOptions } from "./room.js";
 import type { AgentCaller } from "./types.js";
 
-export interface AdapterCall {
+export interface IntegrationCall {
   readonly signal: AbortSignal;
   readonly agent: AgentCaller | null;
   readonly room: FileRoom | null;
   act(where: PointTarget | null, doing?: string): Promise<void>;
 }
 
-export interface AdapterTool<Input extends object = Record<string, unknown>> {
+export interface IntegrationTool<Input extends object = Record<string, unknown>> {
   name: string;
   title?: string;
   description: string;
@@ -22,7 +22,7 @@ export interface AdapterTool<Input extends object = Record<string, unknown>> {
   outputSchema?: object;
   annotations?: PageToolAnnotations;
   phrase?: string;
-  execute(input: Input, call: AdapterCall): unknown;
+  execute(input: Input, call: IntegrationCall): unknown;
 }
 
 export type OpenFileHost = Pick<Misty, "room" | "route" | "onRoute" | "supports" | "permissions">;
@@ -40,17 +40,17 @@ export interface OpenFileBinding<Binding> {
   destroy(): void;
 }
 
-export interface AdapterLive<Binding extends { destroy(): void } = { destroy(): void }> extends OpenFileOptions<Binding> {
+export interface IntegrationLive<Binding extends { destroy(): void } = { destroy(): void }> extends OpenFileOptions<Binding> {
   misty: OpenFileHost;
 }
 
-export interface AdapterOptions<App, Binding extends { destroy(): void } = { destroy(): void }> {
+export interface IntegrationOptions<App, Binding extends { destroy(): void } = { destroy(): void }> {
   ready: () => Promise<App>;
-  tools: (app: App) => AdapterTool<never>[];
-  live?: (app: App) => AdapterLive<Binding> | null | Promise<AdapterLive<Binding> | null>;
+  tools: (app: App) => IntegrationTool<never>[];
+  live?: (app: App) => IntegrationLive<Binding> | null | Promise<IntegrationLive<Binding> | null>;
 }
 
-export interface Adapter<Binding = { destroy(): void }> {
+export interface Integration<Binding = { destroy(): void }> {
   readonly ready: Promise<void>;
   readonly live: OpenFileBinding<Binding> | null;
   stop(): void;
@@ -104,7 +104,7 @@ function wait(ms: number, signal: AbortSignal): Promise<void> {
   });
 }
 
-function callOf(options: PageToolOptions, room: () => FileRoom | null): AdapterCall {
+function callOf(options: PageToolOptions, room: () => FileRoom | null): IntegrationCall {
   const agent = options.agent ?? null;
   const key = agent?.id ?? "";
   return {
@@ -231,9 +231,9 @@ export function bindOpenFile<Binding extends { destroy(): void }>(
   };
 }
 
-export function defineAdapter<App, Binding extends { destroy(): void } = { destroy(): void }>(
-  options: AdapterOptions<App, Binding>,
-): Adapter<Binding> {
+export function defineIntegration<App, Binding extends { destroy(): void } = { destroy(): void }>(
+  options: IntegrationOptions<App, Binding>,
+): Integration<Binding> {
   const removers: (() => void)[] = [];
   let stopped = false;
   let bound: OpenFileBinding<Binding> | null = null;

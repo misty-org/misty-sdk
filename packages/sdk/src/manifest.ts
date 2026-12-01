@@ -1,7 +1,9 @@
+import { CATEGORIES, isCategory } from "./category.js";
+import type { Category } from "./category.js";
 import type { ToolSpec } from "./standard.js";
 import type { Permission } from "./types.js";
 
-export type McpKind = "frame" | "adapter" | "mcp-apps";
+export type McpKind = "frame" | "integration" | "mcp-apps";
 
 export interface NetworkHost {
   host: string;
@@ -16,9 +18,10 @@ export interface AppManifest {
   entry: string;
   opens?: string[];
   permissions: Permission[];
+  category?: Category;
   mcp?: McpKind;
-  adapter?: string;
-  collab?: "room" | "adapter";
+  integration?: string;
+  collab?: "room" | "integration";
   own_origin?: boolean;
   inline_scripts?: boolean;
   eval_scripts?: boolean;
@@ -45,8 +48,9 @@ export function manifestProblems(manifest: Partial<AppManifest>): string[] {
   need(typeof manifest.name === "string" && manifest.name.length > 0 && manifest.name.length <= 64, "name must be 1 to 64 characters");
   need(typeof manifest.entry === "string" && manifest.entry.length > 0, "entry must name the page that opens");
   need(Array.isArray(manifest.permissions), "permissions must be a list");
-  if (manifest.mcp !== undefined) need(["frame", "adapter", "mcp-apps"].includes(manifest.mcp), "mcp must be frame, adapter or mcp-apps");
-  if (manifest.mcp === "adapter") need(typeof manifest.adapter === "string" && manifest.adapter.startsWith("misty/"), "an adapter lives under misty/");
+  need(isCategory(manifest.category), `category must be one of ${CATEGORIES.join(", ")}`);
+  if (manifest.mcp !== undefined) need(["frame", "integration", "mcp-apps"].includes(manifest.mcp), "mcp must be frame, integration or mcp-apps");
+  if (manifest.mcp === "integration") need(typeof manifest.integration === "string" && manifest.integration.startsWith("misty/"), "an integration lives under misty/");
   if (manifest.brief !== undefined) need(typeof manifest.brief === "string" && manifest.brief.length <= MAX_BRIEF, `brief must be at most ${MAX_BRIEF} characters`);
   if (manifest.tools !== undefined) {
     need(Array.isArray(manifest.tools) && manifest.tools.length <= MAX_TOOLS, `tools must be a list of at most ${MAX_TOOLS}`);

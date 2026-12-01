@@ -1,6 +1,6 @@
-import { localAgentIdentity } from "../agents.js";
-import type { Room } from "../room.js";
-import type { AvatarTone, Identity } from "../types.js";
+import { localAgentIdentity } from "./agents.js";
+import type { Room } from "./room.js";
+import type { AvatarTone, Identity } from "./types.js";
 
 export const TONE_COLORS: Record<AvatarTone, string> = {
   red: "#eab7ab",

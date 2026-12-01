@@ -64,7 +64,7 @@ settle it, or makes each update carry what it follows (a move number) so a late 
 ## From an agent
 
 An agent's update carries the agent, so everyone sees it came from "Ana's agent" rather than Ana. In a tool,
-pass the agent that made the call (`agentOfCall`, or an adapter's `call.agent`):
+pass the agent that made the call (`agentOfCall`, or an integration's `call.agent`):
 
 ```ts
 server.registerTool("vote", schema, async (args, extra) => {

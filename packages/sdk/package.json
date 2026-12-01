@@ -1,7 +1,7 @@
 {
   "name": "@misty/sdk",
   "version": "0.3.0",
-  "description": "Build apps and integrations for a Misty Space: Space files, live Yjs rooms, presence, chat, calls and agent tools, over Misty's channel or straight to its server.",
+  "description": "Build apps and integrations for a Misty Space: Space files, live Yjs rooms, presence, chat, calls and agent tools, with a category for each kind of document (text, canvas, scene, image, timeline, pages, table).",
   "license": "MIT",
   "author": "misty-org",
   "homepage": "https://github.com/misty-org/misty-sdk#readme",
@@ -20,10 +20,9 @@
     "realtime",
     "mcp",
     "agents",
-    "codemirror",
+    "webmcp",
     "monaco",
-    "prosemirror",
-    "tiptap"
+    "craft"
   ],
   "type": "module",
   "sideEffects": false,
@@ -37,9 +36,9 @@
       "types": "./dist/index.d.ts",
       "default": "./dist/index.js"
     },
-    "./adapter": {
-      "types": "./dist/adapter.d.ts",
-      "default": "./dist/adapter.js"
+    "./integration": {
+      "types": "./dist/integration.d.ts",
+      "default": "./dist/integration.js"
     },
     "./standard": {
       "types": "./dist/standard.d.ts",
@@ -53,25 +52,41 @@
       "types": "./dist/mcp_apps.d.ts",
       "default": "./dist/mcp_apps.js"
     },
-    "./store": {
-      "types": "./dist/bindings/store.d.ts",
-      "default": "./dist/bindings/store.js"
+    "./tools": {
+      "types": "./dist/tools/index.d.ts",
+      "default": "./dist/tools/index.js"
     },
-    "./codemirror": {
-      "types": "./dist/bindings/codemirror.d.ts",
-      "default": "./dist/bindings/codemirror.js"
+    "./text": {
+      "types": "./dist/text/index.d.ts",
+      "default": "./dist/text/index.js"
     },
-    "./monaco": {
-      "types": "./dist/bindings/monaco.d.ts",
-      "default": "./dist/bindings/monaco.js"
+    "./canvas": {
+      "types": "./dist/canvas/index.d.ts",
+      "default": "./dist/canvas/index.js"
     },
-    "./prosemirror": {
-      "types": "./dist/bindings/prosemirror.d.ts",
-      "default": "./dist/bindings/prosemirror.js"
+    "./scene": {
+      "types": "./dist/scene/index.d.ts",
+      "default": "./dist/scene/index.js"
     },
-    "./tiptap": {
-      "types": "./dist/bindings/tiptap.d.ts",
-      "default": "./dist/bindings/tiptap.js"
+    "./image": {
+      "types": "./dist/image/index.d.ts",
+      "default": "./dist/image/index.js"
+    },
+    "./timeline": {
+      "types": "./dist/timeline/index.d.ts",
+      "default": "./dist/timeline/index.js"
+    },
+    "./pages": {
+      "types": "./dist/pages/index.d.ts",
+      "default": "./dist/pages/index.js"
+    },
+    "./table": {
+      "types": "./dist/table/index.d.ts",
+      "default": "./dist/table/index.js"
+    },
+    "./craft": {
+      "types": "./dist/craft/index.d.ts",
+      "default": "./dist/craft/index.js"
     },
     "./misty_theme.css": "./misty_theme.css",
     "./package.json": "./package.json"
@@ -93,60 +108,13 @@
     "node": ">=18"
   },
   "peerDependencies": {
-    "@codemirror/state": "^6.4.0",
-    "@codemirror/view": "^6.26.0",
     "lib0": "^0.2.99",
-    "monaco-editor": ">=0.40.0",
-    "prosemirror-model": "^1.19.0",
-    "prosemirror-state": "^1.4.0",
-    "prosemirror-view": "^1.32.0",
-    "y-codemirror.next": "^0.3.5",
-    "y-monaco": "^0.1.6",
-    "y-prosemirror": "^1.3.0",
     "y-protocols": "^1.0.6",
     "yjs": "^13.6.20"
   },
-  "peerDependenciesMeta": {
-    "@codemirror/state": {
-      "optional": true
-    },
-    "@codemirror/view": {
-      "optional": true
-    },
-    "monaco-editor": {
-      "optional": true
-    },
-    "prosemirror-model": {
-      "optional": true
-    },
-    "prosemirror-state": {
-      "optional": true
-    },
-    "prosemirror-view": {
-      "optional": true
-    },
-    "y-codemirror.next": {
-      "optional": true
-    },
-    "y-monaco": {
-      "optional": true
-    },
-    "y-prosemirror": {
-      "optional": true
-    }
-  },
   "devDependencies": {
-    "@codemirror/state": "^6.4.0",
-    "@codemirror/view": "^6.26.0",
     "esbuild": "^0.21.5",
     "lib0": "^0.2.99",
-    "monaco-editor": "^0.52.0",
-    "prosemirror-model": "^1.19.0",
-    "prosemirror-state": "^1.4.0",
-    "prosemirror-view": "^1.32.0",
-    "y-codemirror.next": "^0.3.5",
-    "y-monaco": "^0.1.6",
-    "y-prosemirror": "^1.3.0",
     "y-protocols": "^1.0.6",
     "yjs": "^13.6.20"
   },

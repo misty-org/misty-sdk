@@ -25,12 +25,13 @@ source.
 
 - **Page tools**, when you can change the app: the app registers its tools on its page with WebMCP's
   `registerTool`. This is the way for a maker, and it works in any browser that ships WebMCP too.
-- **An adapter**, when you can't: a script in Misty's registry, written with `defineAdapter` over the app's own
+- **A registry integration**, when you can't: a script in Misty's registry, written with `defineIntegration` over the app's own
   scripting interface (a global object, a command registry, a control channel), loaded into the maker's
   unchanged build.
 
 Either way, agents see one thing: the app's tools, reached through Misty's three app tools (`apps_list`,
-`app_tools`, `app_call`). No app's tools are ever added to Misty's own MCP.
+`app_tools`, `app_call`). Its document tools take its [category](categories.md)'s names (`canvas_read`,
+`canvas_add`…), so what an agent learns on one app of a kind carries to the next. No app's tools are ever added to Misty's own MCP.
 
 ## Page tools
 
@@ -40,7 +41,7 @@ import { registerTool } from "@misty/sdk";
 await registerTool({
   name: "set_tempo",
   title: "Set tempo",
-  description: "Set the song's tempo in beats per minute. Read it back with read_song.",
+  description: "Set the song's tempo in beats per minute. Read it back with timeline_read.",
   inputSchema: {
     type: "object",
     properties: {
@@ -100,6 +101,7 @@ top of their repository; for an app whose maker doesn't, the entry lives in the 
     "name": "Tunes",
     "logo": "icon.png",
     "entry": "index.html",
+    "category": "timeline",
     "opens": [".tunes"],
     "permissions": ["files"],
     "brief": "Tunes is a step sequencer...",
@@ -107,7 +109,7 @@ top of their repository; for an app whose maker doesn't, the entry lives in the 
       {
         "name": "set_tempo",
         "title": "Set tempo",
-        "description": "Set the song's tempo in beats per minute. Read it back with read_song.",
+        "description": "Set the song's tempo in beats per minute. Read it back with timeline_read.",
         "inputSchema": {
           "type": "object",
           "properties": { "bpm": { "type": "integer", "minimum": 30, "maximum": 300, "description": "The new tempo, in beats per minute." } },
@@ -128,7 +130,8 @@ top of their repository; for an app whose maker doesn't, the entry lives in the 
 ```
 
 The declared tools and the ones the code registers must be the same: same names, schemas and annotations. An app
-on an adapter adds `"mcp": "adapter"` and `"adapter": "misty/adapter.js"` to its `manifest`. The registry's README
+on an integration adds `"mcp": "integration"` and `"integration": "misty/integration.js"` to its `manifest`. Every
+app names its `category` there. The registry's README
 lists the rest of the entry (the release asset, the icon, the page policy).
 
 ### The brief
@@ -137,12 +140,12 @@ lists the rest of the entry (the release asset, the icon, the page policy).
 the files it opens and saves, and how to do the few things people ask most, naming the tools that do them. Agents
 get it with the app's tools and when a run opens the app.
 
-## An adapter
+## An integration
 
-For an app you can't change, the adapter waits for the app's own interface, then registers tools over it:
+For an app you can't change, the integration waits for the app's own interface, then registers tools over it:
 
 ```ts
-import { defineAdapter, whenGlobal } from "@misty/sdk/adapter";
+import { defineIntegration, whenGlobal } from "@misty/sdk/integration";
 
 interface Tunes {
   tempo(): number;
@@ -150,13 +153,13 @@ interface Tunes {
   control(name: string): Element | null;
 }
 
-defineAdapter<Tunes>({
+defineIntegration<Tunes>({
   ready: () => whenGlobal<Tunes>("tunes", (value) => typeof (value as Tunes | undefined)?.setTempo === "function"),
   tools: (tunes) => [
     {
       name: "set_tempo",
       title: "Set tempo",
-      description: "Set the song's tempo in beats per minute. Read it back with read_song.",
+      description: "Set the song's tempo in beats per minute. Read it back with timeline_read.",
       inputSchema: {
         type: "object",
         properties: { bpm: { type: "integer", minimum: 30, maximum: 300, description: "The new tempo." } },
@@ -187,36 +190,37 @@ defineAdapter<Tunes>({
 - `call.act(where, doing)` comes before the work: while the tab is seen, it moves the agent's pointer to `where`
   and shows `doing`, and waits for the pointer to get there; while the tab isn't seen, it returns at once.
 - `call.signal` aborts when the agent stops the call; `call.agent` names the agent.
-- `defineAdapter` returns `{ ready, live, stop }`: `ready` settles once the tools are registered, `live` is the open
-  file bound to its live room when the adapter passed a `live` option (`null` otherwise), and `stop()` takes the tools
+- `defineIntegration` returns `{ ready, live, stop }`: `ready` settles once the tools are registered, `live` is the open
+  file bound to its live room when the integration passed a `live` option (`null` otherwise), and `stop()` takes the tools
   away and lets the room go. With `live`, `call.room` is the bound room inside a tool. See
-  [Bindings](bindings.md#from-an-adapter).
+  [Binding your editor](bindings.md#from-an-integration).
 - `call.act` skips the pointer's travel while the person has pressed Speed up over the app.
 
-The adapter lives in the registry at `apps/<id>/adapter.js` and imports `@misty/sdk` like any module (`import {
-defineAdapter, whenGlobal } from "@misty/sdk/adapter"`); the registry bundles it with the SDK into the one script
+The integration lives in the registry at `apps/<id>/integration.js` and imports `@misty/sdk` like any module (`import {
+defineIntegration, whenGlobal } from "@misty/sdk/integration"`); the registry bundles it with the SDK into the one script
 Misty loads into the running app. An app whose release
 exposes no interface at all gets one from a small patch in its registry build recipe, which only exposes what the
 app already has.
 
 ## Rung 4: together
 
-When the app keeps its document in an editor the SDK binds (CodeMirror, Monaco, ProseMirror, TipTap) or in objects
-by id, open the Space file as a live room and bind it:
+Open the Space file as a live room and bind the app's editor to it with that editor's own Yjs binding, or keep
+objects by id in step with `bindStore`:
 
 ```ts
-import { connect } from "@misty/sdk";
-import { bindCodemirror } from "@misty/sdk/codemirror";
+import { connect, trustIdentity } from "@misty/sdk";
+import { yCollab } from "y-codemirror.next";
 
 const misty = await connect();
 const room = misty.room.forFile(fileId);
 await room.ready;
-const collab = bindCodemirror(room);
+trustIdentity(room, "user", ["cursor"]);
+const collab = yCollab(room.text, room.awareness);
 ```
 
-Then set `"collab": "room"` in the manifest (or `"collab": "adapter"` when an adapter does the binding for an app
+Then set `"collab": "room"` in the manifest (or `"collab": "integration"` when an integration does the binding for an app
 that can't). Agents' edits land in the room under their own name and pointer, out of the person's undo. See
-[Editor bindings](bindings.md) and [Live rooms](live-rooms.md).
+[Binding your editor](bindings.md) and [Live rooms](live-rooms.md).
 
 ## Strict MCP
 

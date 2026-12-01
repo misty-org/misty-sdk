@@ -1,10 +1,10 @@
 import * as Y from "yjs";
 import type { Unsubscribe } from "../connection.js";
 import type { Room } from "../room.js";
-import { clearLocalFields, peersOf, type Peer } from "./identity.js";
+import { clearLocalFields, peersOf, type Peer } from "../identity.js";
 
-export type { Peer } from "./identity.js";
-export { colorsOf, peersOf, TONE_COLORS, TONE_INK } from "./identity.js";
+export type { Peer } from "../identity.js";
+export { colorsOf, peersOf, TONE_COLORS, TONE_INK } from "../identity.js";
 
 export interface StoreChange {
   changed: string[];

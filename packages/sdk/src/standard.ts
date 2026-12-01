@@ -1,3 +1,5 @@
+import type { Category } from "./category.js";
+
 export const STANDARD_VERSION = "1.0.0";
 export const APP_TOOLS = {
   list: "apps_list",
@@ -37,9 +39,11 @@ export interface AppSummary {
   description: string;
   open: boolean;
   in_space: boolean;
+  category?: Category;
 }
 export interface AppToolList {
   app: string;
+  category?: Category;
   brief?: string;
   tools: ToolSpec[];
 }
@@ -53,7 +57,7 @@ export function toolResult(structured: { [key: string]: unknown }): ToolResult {
 export const APP_TOOL_SCHEMAS = {
   apps_list: {
     description:
-      "List the apps installed on this computer that agents can use, apps open now or in this Space first, each with what it is for. Find the app for the job here, then list its tools with app_tools.",
+      "List the apps installed on this computer that agents can use, apps open now or in this Space first, each with what it is for and the category of document it works on (text, canvas, scene, image, timeline, pages, table, or tools for an app with no shared document). Find the app for the job here, then list its tools with app_tools.",
     inputSchema: {
       type: "object",
       properties: {
@@ -74,6 +78,7 @@ export const APP_TOOL_SCHEMAS = {
               description: { type: "string" },
               open: { type: "boolean" },
               in_space: { type: "boolean" },
+              category: { type: "string" },
             },
             required: ["id", "name", "description", "open", "in_space"],
           },
@@ -85,7 +90,7 @@ export const APP_TOOL_SCHEMAS = {
   },
   app_tools: {
     description:
-      "List one app's own tools, with their input schemas and a short brief on the app. Only these tools act on that app; call one with app_call.",
+      "List one app's own tools, with their input schemas and a short brief on the app. Only these tools act on that app; call one with app_call. Apps of one category name their document tools alike, the category then a verb (canvas_read, canvas_add, canvas_change, canvas_remove, canvas_undo); read the document with the category's _read tool first.",
     inputSchema: {
       type: "object",
       properties: { app: { type: "string", description: "The app's id from apps_list." } },
@@ -96,6 +101,7 @@ export const APP_TOOL_SCHEMAS = {
       type: "object",
       properties: {
         app: { type: "string" },
+        category: { type: "string" },
         brief: { type: "string" },
         tools: { type: "array", items: { type: "object" } },
       },

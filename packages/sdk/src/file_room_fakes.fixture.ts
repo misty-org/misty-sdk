@@ -1,6 +1,8 @@
 import * as decoding from "lib0/decoding";
+import { expect, vi } from "vitest";
 import { Awareness } from "y-protocols/awareness";
 import * as Y from "yjs";
+import { FILE_META } from "./file_room_marks.js";
 import { fileRoomOpener } from "./file_room_session.js";
 import type { FileEntry, FileStore } from "./file_store.js";
 import { folderOf } from "./file_store.js";
@@ -229,4 +231,51 @@ export function fakeOpener(options: FakeOpenerOptions) {
     },
     ...(options.notice ? { notice: options.notice } : {}),
   });
+}
+
+export async function openFileSession(options: FakeOpenerOptions) {
+  const events: Record<string, unknown>[] = [];
+  const failures: unknown[] = [];
+  const session = await fakeOpener(options)(
+    "file-1",
+    { gc: true },
+    (event) => events.push(event as Record<string, unknown>),
+    (error) => failures.push(error),
+  );
+  const provider = options.providers.at(-1)!;
+  provider.up();
+  session.started();
+  return { session, provider, events, failures, doc: provider.doc };
+}
+
+export type OpenedFileSession = Awaited<ReturnType<typeof openFileSession>>;
+
+export const of = (events: Record<string, unknown>[], type: string) =>
+  events.filter((event) => event.type === type);
+
+export const loadInto = (doc: Y.Doc, version: number) =>
+  doc.transact(() => {
+    doc.getMap("content").set("value", 1);
+    doc.getMap(FILE_META).set("loaded", version);
+  });
+
+export const flush = async () => {
+  for (let index = 0; index < 20; index += 1) await Promise.resolve();
+};
+
+export const changer = (drive: Pick<FakeDrive, "changed">) => (item: Record<string, unknown>) => {
+  for (const listener of drive.changed) listener({ space_id: "space-1", items: [item] });
+};
+
+export const writer = (base: number) => ({ type: "file_writer", writer: true, dirty: false, loaded: true, generation: "g1", base });
+
+export const leftAlone = (provider: FakeProvider) =>
+  !provider.sent.some((message) => ["file_outside", "file_resolve", "file_reload"].includes(message.type as string));
+
+export async function save(opened: OpenedFileSession, value: number) {
+  opened.doc.getMap("content").set("value", value);
+  await vi.advanceTimersByTimeAsync(1500);
+  const asked = of(opened.events, "serialize").at(-1);
+  expect(asked).toBeDefined();
+  await opened.session.serialized(asked!.request as number, new Uint8Array([value]));
 }

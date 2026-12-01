@@ -1,16 +1,7 @@
 import { describe, expect, it } from "vitest";
-import { Connection } from "./connection.js";
+import { pair } from "./connection_pair.fixture.js";
 import { MistyError } from "./errors.js";
 import type { Frame } from "./protocol.js";
-
-function pair(timeoutMs?: number) {
-  const { port1, port2 } = new MessageChannel();
-  const connection = new Connection(port1, { timeoutMs });
-  const received: Frame[] = [];
-  port2.onmessage = (event) => received.push(event.data as Frame);
-  const wait = () => new Promise((resolve) => setTimeout(resolve, 25));
-  return { connection, host: port2, received, wait };
-}
 
 describe("Connection", () => {
   it("resolves a call with the host's result", async () => {

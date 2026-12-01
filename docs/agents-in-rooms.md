@@ -30,8 +30,8 @@ server.registerTool("add_card", schema, async (args, extra) => {
 Misty names the agent behind every tool call:
 
 - An MCP tool (`mcp: "frame"`) finds it in the request's `_meta["misty/agent"]`: `{ id, name }`.
-- A registry adapter finds it in the third argument of `window.mistyAdapter.call(name, args, context)`:
-  `context.agent`.
+- A page tool, registered through WebMCP's `registerTool` (as `defineIntegration` does), finds it in the options its
+  `execute` gets: `options.agent`.
 
 `agentOfCall` reads either one and returns `{ id, name }`, or `null` when a person, or an older Misty, made the
 call. The app never decides who an agent is: Misty reads it from the agent's own run.

@@ -9,8 +9,10 @@ share (`updates()`), Space files, members and presence, and posting into the Spa
 integration still runs in a Space, wrapped by Misty.
 
 `@misty/sdk` is one package for any web build, whatever framework or language it's made with: a typed client over
-the sandbox channel (`connect()`), the frame transport for an app's MCP server, editor bindings and
-`misty_theme.css`.
+Misty's channel (`connect()`, through the `window.misty` Misty gives every app page), the frame transport for an
+app's MCP server, `misty_theme.css`, and an entry point per [category](docs/categories.md) of document (text,
+canvas, scene, image, timeline, pages, table), each holding the library support its apps use. It knows no editor:
+an app binds its own to a live room.
 
 ## Publishing
 
@@ -84,14 +86,13 @@ OS keychain; code that runs on its own uses a Space integration's token (`misty_
 a WebSocket, an event stream, single requests, Misty's channel or memory, whichever transport fits. See
 [`docs/outside-misty.md`](docs/outside-misty.md).
 
-## Bindings
+## Binding your editor
 
-`@misty/sdk/codemirror`, `/monaco`, `/prosemirror`, `/tiptap` and `/store` bind a room to an editor in a few
-lines, with everyone's cursor drawn by Misty's identity and each person's undo taking back only their own work.
-An adapter reaches for these first: `defineAdapter`'s `live` opens the file the app has open
-as a live room and hands it to the binding the adapter names, so an app built on one of these editors becomes
-live with a short adapter (`bindOpenFile` does the same outside an adapter). See
-[`docs/bindings.md`](docs/bindings.md).
+The SDK binds no editor. A live room hands an app its shared document and who is in it, and the app binds its editor
+with that editor's own Yjs binding. The SDK adds `trustIdentity`, which draws everyone by Misty's identity so no one
+can pose as another person or an agent, `peersOf` and `colorsOf`, and `bindStore` in `@misty/sdk/canvas` and `@misty/sdk/scene`, a plain object store on a
+room. `defineIntegration`'s `live` opens the file the app has open as a live room and hands it to the integration's `bind`
+(`bindOpenFile` does the same outside an integration). See [`docs/bindings.md`](docs/bindings.md).
 
 ## Live values
 
@@ -107,12 +108,12 @@ this Misty answers a call or topic. The protocol is the contract under this pack
 ## Bringing an app to Misty
 
 Misty lists an app once agents can use it live, through its own tools, and it has been tried on every engine.
-[`docs/integrating-apps.md`](docs/integrating-apps.md) shows how: page tools or an adapter, a `misty-app.json` and a
+[`docs/integrating-apps.md`](docs/integrating-apps.md) shows how: page tools or an integration, a `misty-app.json` and a
 brief. [`kit/INTEGRATE.md`](kit/INTEGRATE.md) is the same work as steps for an agent: hand it to your
 engine with the app's source. `npx misty-sdk check misty-app.json` checks the entry before anyone tries the app.
 
 ## Docs
 
-The guides are in [`docs/`](docs): getting started, files and chat, live rooms, live updates, editor bindings, agent tools, agents in a room,
-voice calls, live values, the wire protocol and connecting from outside Misty. They are plain Markdown with a title and order in their front matter, so the Misty
+The guides are in [`docs/`](docs): getting started, files and chat, live rooms, live updates, binding your editor, agent tools, agents in a room,
+voice calls, live values, the wire protocol, connecting from outside Misty, and the categories, a page each. They are plain Markdown with a title and order in their front matter, so the Misty
 docs site pulls them in as they are.

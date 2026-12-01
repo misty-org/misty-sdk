@@ -1,7 +1,16 @@
 import { webcrypto } from "node:crypto";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
-import { FILE_META, fingerprintOf, snapshotOf, FakeProvider, fakeOpener } from "./file_room_fakes.fixture.js";
+import {
+  FILE_META,
+  fingerprintOf,
+  snapshotOf,
+  FakeProvider,
+  flush,
+  loadInto,
+  of,
+  openFileSession,
+} from "./file_room_fakes.fixture.js";
 
 const hooks = vi.hoisted(() => ({
   format: "app" as "app" | "text",
@@ -16,34 +25,10 @@ const drive = vi.hoisted(() => ({
 
 const providers: FakeProvider[] = [];
 
-const flush = async () => {
-  for (let index = 0; index < 20; index += 1) await Promise.resolve();
-};
-
-async function open(format: "app" | "text" = "app") {
+function open(format: "app" | "text" = "app") {
   hooks.format = format;
-  const events: Record<string, unknown>[] = [];
-  const failures: unknown[] = [];
-  const session = await fakeOpener({ drive, providers, format: () => hooks.format })(
-    "file-1",
-    { gc: true },
-    (event) => events.push(event as Record<string, unknown>),
-    (error) => failures.push(error),
-  );
-  const provider = providers.at(-1)!;
-  provider.up();
-  session.started();
-  return { session, provider, events, failures, doc: provider.doc };
+  return openFileSession({ drive, providers, format: () => hooks.format });
 }
-
-const of = (events: Record<string, unknown>[], type: string) =>
-  events.filter((event) => event.type === type);
-
-const loadInto = (doc: Y.Doc, version: number) =>
-  doc.transact(() => {
-    doc.getMap("content").set("value", 1);
-    doc.getMap(FILE_META).set("loaded", version);
-  });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });

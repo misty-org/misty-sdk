@@ -5,7 +5,17 @@ import * as syncProtocol from "y-protocols/sync";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import * as Y from "yjs";
 import { pausedEdits } from "./file_room_copies.js";
-import { FILE_META, fingerprintOf, snapshotOf, FakeProvider, fakeOpener } from "./file_room_fakes.fixture.js";
+import {
+  FILE_META,
+  fingerprintOf,
+  snapshotOf,
+  FakeProvider,
+  flush,
+  loadInto,
+  of,
+  openFileSession,
+  type OpenedFileSession,
+} from "./file_room_fakes.fixture.js";
 
 const ui = vi.hoisted(() => ({ notify: vi.fn() }));
 
@@ -22,34 +32,10 @@ const drive = vi.hoisted(() => ({
 
 const providers: FakeProvider[] = [];
 
-const flush = async () => {
-  for (let index = 0; index < 20; index += 1) await Promise.resolve();
-};
-
-async function open(format: "app" | "text" = "app") {
+function open(format: "app" | "text" = "app") {
   hooks.format = format;
-  const events: Record<string, unknown>[] = [];
-  const failures: unknown[] = [];
-  const session = await fakeOpener({ drive, providers, format: () => hooks.format, notice: (message) => ui.notify({ message }) })(
-    "file-1",
-    { gc: true },
-    (event) => events.push(event as Record<string, unknown>),
-    (error) => failures.push(error),
-  );
-  const provider = providers.at(-1)!;
-  provider.up();
-  session.started();
-  return { session, provider, events, failures, doc: provider.doc };
+  return openFileSession({ drive, providers, format: () => hooks.format, notice: (message) => ui.notify({ message }) });
 }
-
-const of = (events: Record<string, unknown>[], type: string) =>
-  events.filter((event) => event.type === type);
-
-const loadInto = (doc: Y.Doc, version: number) =>
-  doc.transact(() => {
-    doc.getMap("content").set("value", 1);
-    doc.getMap(FILE_META).set("loaded", version);
-  });
 
 beforeEach(() => {
   vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
@@ -87,7 +73,7 @@ const askResend = (provider: FakeProvider) => {
   handler(encoding.createEncoder(), decoding.createDecoder(encoding.toUint8Array(asked)), provider, true, 0);
 };
 
-const dirtyOutside = async (session: Awaited<ReturnType<typeof open>>) => {
+const dirtyOutside = async (session: OpenedFileSession) => {
   const { provider, doc } = session;
   provider.say({ type: "file_writer", writer: true, dirty: false, loaded: true, generation: "g1", base: 5 });
   loadInto(doc, 5);

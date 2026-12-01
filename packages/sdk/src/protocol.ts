@@ -25,14 +25,6 @@ export const PROTOCOL_VERSION = 1;
 
 export const PROTOCOL_VERSIONS: readonly number[] = [1];
 
-export const INIT_MESSAGE = "misty:init";
-
-export interface InitMessage {
-  type: typeof INIT_MESSAGE;
-  version: number;
-  versions?: number[];
-}
-
 export type Frame =
   | { t: "req"; id: number; method: string; params?: unknown }
   | { t: "res"; id: number; ok: true; result?: unknown }

@@ -1,3 +1,5 @@
+import { isCategory } from "./category.js";
+import type { Category } from "./category.js";
 import { Connection } from "./connection.js";
 import type { Channel, Unsubscribe } from "./connection.js";
 import { MistyError } from "./errors.js";
@@ -5,8 +7,8 @@ import { createFrameTransport } from "./mcp.js";
 import type { FrameTransport } from "./mcp.js";
 import { live } from "./live.js";
 import type { Live } from "./live.js";
-import { FIRST_OFFERS, INIT_MESSAGE, PROTOCOL_VERSIONS, ROOM_OPTIONS_FEATURE } from "./protocol.js";
-import type { HelloResult, InitMessage, Offers, Topics, WatchOptions } from "./protocol.js";
+import { FIRST_OFFERS, PROTOCOL_VERSIONS, ROOM_OPTIONS_FEATURE } from "./protocol.js";
+import type { HelloResult, Offers, Topics, WatchOptions } from "./protocol.js";
 import { openFileRoom, openRoom } from "./room.js";
 import type { FileRoomOptions, RoomHost, RoomOptions } from "./room.js";
 import { isRoomId } from "./room_bridge.js";
@@ -73,6 +75,7 @@ export interface MistyLive {
 
 export interface Misty extends Rooms {
   readonly appId: string;
+  readonly category: Category | null;
   readonly permissions: AppContext["permissions"];
   readonly protocol: number;
   supports(name: string): boolean;
@@ -306,6 +309,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
 
   return {
     appId: context.app_id,
+    category: isCategory(context.category) ? context.category : null,
     permissions: context.permissions,
     protocol: context.protocol ?? 1,
     supports,
@@ -371,10 +375,21 @@ export interface ConnectOptions extends CreateMistyOptions {
   timeoutMs?: number;
 }
 
-interface StartMessage {
+export interface BridgeConnection {
+  channel: Channel;
   version: unknown;
-  versions: unknown;
-  port: MessagePort;
+  versions?: unknown;
+}
+
+export interface MistyBridge {
+  connect(): Promise<BridgeConnection>;
+  onRestart(listener: (connection: BridgeConnection) => void): () => void;
+}
+
+declare global {
+  interface Window {
+    misty?: MistyBridge;
+  }
 }
 
 export function pickProtocol(start: { version: unknown; versions?: unknown }): number | null {
@@ -385,37 +400,16 @@ export function pickProtocol(start: { version: unknown; versions?: unknown }): n
   return common.length ? Math.max(...common) : null;
 }
 
-function startMessageOf(event: MessageEvent): StartMessage | undefined {
-  if (event.source !== window.parent && event.source !== window) return undefined;
-  const data = event.data as Partial<InitMessage> | null;
-  const port = event.ports[0];
-  if (!data || data.type !== INIT_MESSAGE || !port) return undefined;
-  return { version: data.version, versions: data.versions, port };
-}
-
-let early: StartMessage | undefined;
-if (typeof window !== "undefined") {
-  window.addEventListener("message", (event) => {
-    const start = startMessageOf(event);
-    if (start) early = start;
-  });
-}
-
 const helloParams = (protocol: number) => ({ sdk: SDK_VERSION, protocol, versions: [...PROTOCOL_VERSIONS] });
 
-function followRestarts(connection: Connection, first: MessagePort, protocol: number, context: HelloResult): void {
-  let current = first;
-  const onMessage = (event: MessageEvent) => {
-    const start = startMessageOf(event);
-    if (!start || start.port === current) return;
-    if (early?.port === start.port) early = undefined;
-    current = start.port;
+function followRestarts(bridge: MistyBridge, connection: Connection, protocol: number, context: HelloResult): void {
+  const stop = bridge.onRestart((start) => {
     if (pickProtocol(start) !== protocol) {
-      start.port.close();
+      start.channel.close();
       connection.close();
       return;
     }
-    connection.replace(start.port);
+    connection.replace(start.channel);
     connection.call("hello", helloParams(protocol)).then(
       (next) => {
         const same =
@@ -427,9 +421,8 @@ function followRestarts(connection: Connection, first: MessagePort, protocol: nu
       },
       () => connection.close(),
     );
-  };
-  window.addEventListener("message", onMessage);
-  connection.onClose(() => window.removeEventListener("message", onMessage));
+  });
+  connection.onClose(stop);
 }
 
 export interface TransportConnectOptions {
@@ -556,29 +549,26 @@ async function connectDirect(options: DirectConnectOptions): Promise<MistyClient
 }
 
 function connectHost(options: ConnectOptions = {}): Promise<Misty> {
-  if (typeof window === "undefined")
+  const bridge = typeof window === "undefined" ? undefined : window.misty;
+  if (!bridge)
     return Promise.reject(
       new MistyError("unsupported", "This isn't running inside Misty. Pass { server, space } to connect to a server."),
     );
+  const host: MistyBridge = bridge;
   const timeoutMs = options.timeoutMs ?? 10_000;
   return new Promise<Misty>((resolve, reject) => {
     let settled = false;
     let opened: Connection | undefined;
-    const onMessage = (event: MessageEvent) => {
-      const start = startMessageOf(event);
-      if (start) begin(start);
-    };
     const timer = setTimeout(() => {
       fail(
         opened
           ? new MistyError("internal", "Misty didn't answer the app in time.")
-          : new MistyError("unsupported", "This page isn't running inside Misty."),
+          : new MistyError("unsupported", "Misty didn't open this app's connection in time."),
       );
     }, timeoutMs);
     const finish = () => {
       settled = true;
       clearTimeout(timer);
-      window.removeEventListener("message", onMessage);
     };
     function fail(error: Error) {
       if (settled) return;
@@ -586,13 +576,14 @@ function connectHost(options: ConnectOptions = {}): Promise<Misty> {
       opened?.close();
       reject(error);
     }
-    function begin(start: StartMessage) {
-      if (settled || opened) return;
-      window.removeEventListener("message", onMessage);
-      const { port } = start;
+    function begin(start: BridgeConnection) {
+      if (settled) {
+        start.channel.close();
+        return;
+      }
       const protocol = pickProtocol(start);
       if (protocol === null) {
-        port.close();
+        start.channel.close();
         fail(
           new MistyError(
             "unsupported",
@@ -601,7 +592,7 @@ function connectHost(options: ConnectOptions = {}): Promise<Misty> {
         );
         return;
       }
-      const connection = new Connection(port);
+      const connection = new Connection(start.channel);
       opened = connection;
       connection
         .call("hello", helloParams(protocol))
@@ -609,17 +600,13 @@ function connectHost(options: ConnectOptions = {}): Promise<Misty> {
           if (settled) return;
           finish();
           const spoken = context.protocol ?? protocol;
-          followRestarts(connection, port, spoken, context);
+          followRestarts(host, connection, spoken, context);
           resolve(buildMisty(connection, { ...context, protocol: spoken }, options));
         })
         .catch((error: unknown) => fail(error instanceof Error ? error : new MistyError("internal", String(error))));
     }
-    if (early) {
-      const start = early;
-      early = undefined;
-      begin(start);
-      return;
-    }
-    window.addEventListener("message", onMessage);
+    host.connect().then(begin, (error: unknown) =>
+      fail(error instanceof Error ? error : new MistyError("internal", String(error))),
+    );
   });
 }
