@@ -1,7 +1,7 @@
 # @misty/sdk
 
-Build apps for a Misty Space: Space files, live Yjs rooms, presence, chat, voice calls and agent tools, over
-Misty's channel. One package for any web build, whatever framework or language it's made with. MIT.
+Connects an open-source web app to the Misty Space it runs in: files, live Yjs rooms, presence, chat, voice calls
+and agent tools. One package for any web build, whatever framework it uses.
 
 ```bash
 npm install @misty/sdk yjs y-protocols lib0
@@ -32,4 +32,4 @@ await room.ready;
 | `@misty/sdk/craft` | `startCraft`: the storytold Craft apps, in whichever category each one is |
 | `@misty/sdk/misty_theme.css` | Misty's theme tokens |
 
-The guides and the wire protocol are at https://github.com/misty-org/misty-sdk/tree/main/docs.
+Guides and the wire protocol: https://mistysys.com/docs/sdk/getting-started. Licensed AGPL-3.0-or-later.

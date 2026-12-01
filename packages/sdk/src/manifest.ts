@@ -29,7 +29,6 @@ export interface AppManifest {
   license?: string;
   platforms?: ("macos" | "windows" | "linux")[];
   network?: NetworkHost[];
-  server?: boolean;
   brief?: string;
   tools?: ToolSpec[];
 }

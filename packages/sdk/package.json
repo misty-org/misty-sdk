@@ -2,7 +2,7 @@
   "name": "@misty/sdk",
   "version": "0.3.0",
   "description": "Build apps and integrations for a Misty Space: Space files, live Yjs rooms, presence, chat, calls and agent tools, with a category for each kind of document (text, canvas, scene, image, timeline, pages, table).",
-  "license": "MIT",
+  "license": "AGPL-3.0-or-later",
   "author": "misty-org",
   "homepage": "https://github.com/misty-org/misty-sdk#readme",
   "repository": {
