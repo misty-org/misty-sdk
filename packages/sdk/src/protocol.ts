@@ -1,5 +1,6 @@
 import type {
   AgentControl,
+  SpaceAgent,
   AppContext,
   CallState,
   Card,
@@ -141,6 +142,8 @@ export interface Methods {
   "calls.join": [{ channel_id: string }, void];
   "calls.leave": [void, void];
   "calls.mute": [{ muted: boolean }, void];
+  "agents.list": [void, SpaceAgent[]];
+  "agents.ask": [{ agent_id: string; prompt: string; route?: Route }, { asked: boolean }];
 }
 
 export type RoomEvent =

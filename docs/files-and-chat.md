@@ -83,3 +83,17 @@ misty.agents.control(({ agent, driver }) => {
 ```
 
 Misty owns control: one click by the person takes it back.
+
+With the `agents` permission an app can ask one of the Space's agents to join in, as a game seats one at a table:
+
+```ts
+const agents = await misty.agents.list();
+const { asked } = await misty.agents.ask(agents[0].agent_id, "Sit at table t1 and play black.", {
+  path: "/table",
+  params: { id: "t1" },
+});
+```
+
+`list` gives the agents in the Space that this person can run. `ask` starts the agent on the request, on the
+person's own computer, in a thread of its own they can watch. Misty asks the person first, every time, in its own
+dialog; `asked` is false when they say no. `route` tells the agent where in the app the request is about.

@@ -130,6 +130,8 @@ Each needs the permission in its row; a call outside what was approved fails wit
 | `calls.join` | `calls` | `{ channel_id }` | |
 | `calls.leave` | `calls` | | |
 | `calls.mute` | `calls` | `{ muted }` | |
+| `agents.list` | `agents` | | `{ agent_id, name }[]`: the Space's agents this person can run |
+| `agents.ask` | `agents` | `{ agent_id, prompt, route? }` | `{ asked }`: false when the person says no |
 
 ### Chat
 

@@ -31,6 +31,7 @@ import type { WebSocketConstructor } from "./transport_websocket.js";
 import { SDK_VERSION } from "./version.js";
 import type {
   AgentControl,
+  SpaceAgent,
   AppContext,
   CallState,
   Card,
@@ -111,6 +112,8 @@ export interface Misty extends Rooms {
 
   agents: {
     control(listener: (control: AgentControl) => void): Unsubscribe;
+    list(): Promise<SpaceAgent[]>;
+    ask(agentId: string, prompt: string, route?: Route): Promise<{ asked: boolean }>;
   };
 
   live: MistyLive;
@@ -347,6 +350,9 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
     updates: <T>(key: string, updatesOptions?: UpdatesOptions) => openUpdates<T>({ room }, key, updatesOptions),
     agents: {
       control: (listener) => connection.subscribe("agents.control", undefined, listener),
+      list: () => connection.call("agents.list"),
+      ask: (agentId, prompt, askRoute) =>
+        connection.call("agents.ask", { agent_id: agentId, prompt, route: askRoute }),
     },
     live: {
       presence: () => once("presence", () => topicValue("members.presence")),

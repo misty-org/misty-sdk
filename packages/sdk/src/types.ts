@@ -142,7 +142,12 @@ export interface UploadOptions {
   data: ArrayBuffer | Uint8Array | Blob;
 }
 
-export type Permission = "files" | "chat.post" | "rooms" | "members" | "calls";
+export type Permission = "files" | "chat.post" | "rooms" | "members" | "calls" | "agents" | "local";
+
+export interface SpaceAgent {
+  agent_id: string;
+  name: string;
+}
 
 export interface VoiceChannel {
   channel_id: string;
