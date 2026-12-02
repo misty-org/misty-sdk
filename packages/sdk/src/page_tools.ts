@@ -17,6 +17,7 @@ export interface PageToolOptions {
   signal: AbortSignal;
   agent?: AgentCaller | null;
   point?: (where: PointTarget | null, doing?: string) => void;
+  rest?: () => void;
   fast?: boolean;
 }
 

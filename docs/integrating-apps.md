@@ -72,6 +72,8 @@ await registerTool({
   agent, and `point(where, doing)` moves the agent's pointer to where the call acts and says what it is doing.
   `where` is an element, a box (`left`, `top`, `width`, `height`) or a point (`x`, `y`, as fractions of the
   window), for an app that draws on a canvas.
+- `rest()` says the call has done what it acts on and only waits now (for the other player's move, say): the
+  agent's pointer and the cover over the page go until it points again, so the person can use the page meanwhile.
 - Return a plain object that matches `outputSchema`. To fail, throw an `Error` whose message says what went
   wrong and what to try; the agent gets it as an error result.
 - A file the tool takes is `fileInput("…")` (or `filesInput` for several): the agent names a file in its working
