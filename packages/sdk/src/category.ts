@@ -34,6 +34,8 @@ export const CATEGORY_VERBS = {
 
 export type CategoryVerb<C extends Category> = (typeof CATEGORY_VERBS)[C][number];
 
+export type Without<T, K extends PropertyKey> = { [P in keyof T as P extends K ? never : P]: T[P] };
+
 export type CategoryTool<Input extends object = never> = Omit<PageTool<Input>, "name">;
 
 export type CategoryTools<C extends Category> = { read: CategoryTool } & {

@@ -9,7 +9,7 @@ import {
   UNDO_OUTPUT,
   verbTools,
 } from "../category.js";
-import type { Undone, Verb, VerbSpecs } from "../category.js";
+import type { Undone, Verb, VerbSpecs, Without } from "../category.js";
 import type { PageTool } from "../page_tools.js";
 import type { JsonSchema } from "../standard.js";
 
@@ -34,11 +34,11 @@ export interface SceneRead {
 }
 
 export interface SceneAddInput {
-  objects: (Omit<SceneObject, "id" | "children"> & { id?: string })[];
+  objects: (Without<SceneObject, "id" | "children"> & { id?: string })[];
 }
 
 export interface SceneChangeInput {
-  changes: (Partial<Omit<SceneObject, "children">> & { id: string })[];
+  changes: (Partial<Without<SceneObject, "children">> & { id: string })[];
 }
 
 export interface SceneIdsInput {

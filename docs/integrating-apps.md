@@ -198,7 +198,7 @@ defineIntegration<Tunes>({
   [Binding your editor](bindings.md#from-an-integration).
 - `call.act` skips the pointer's travel while the person has pressed Speed up over the app.
 
-The integration lives in the registry at `apps/<id>/integration.js` and imports `@misty/sdk` like any module (`import {
+The integration lives in the registry at `apps/<id>/integration.ts` and imports `@misty/sdk` like any module (`import {
 defineIntegration, whenGlobal } from "@misty/sdk/integration"`); the registry bundles it with the SDK into the one script
 Misty loads into the running app. An app whose release
 exposes no interface at all gets one from a small patch in its registry build recipe, which only exposes what the

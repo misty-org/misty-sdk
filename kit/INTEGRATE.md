@@ -31,7 +31,7 @@ Write these down as short notes before you write any code.
 - **Page tools**, if you can change the app (it is the maker's repository and they asked for this, or you will
   send the change upstream): register tools in the app's own code with `registerTool` from `@misty/sdk`, or with
   `document.modelContext.registerTool` directly.
-- **A registry integration**, if you can't: one script for the registry at `apps/<id>/integration.js` in `misty-registry`, written
+- **A registry integration**, if you can't: one script for the registry at `apps/<id>/integration.ts` in `misty-registry`, written
   with `defineIntegration` over the scripting interface you found, loaded into the maker's unchanged build.
 - If the release exposes no interface at all, stop and report what the app already has that a small build patch
   could put on the page. Never change how the app looks or behaves for the person.
@@ -64,7 +64,7 @@ Write these down as short notes before you write any code.
   `execute(input, call)` starts with `await call.act(where, doing)`, then does the work through the app's own
   interface, and honors `call.signal`. The integration imports `@misty/sdk` like any module; the registry bundles it.
 - Write no code comments. Follow the style of the code around you (for an integration, the registry's
-  `apps/cyberchef/integration.js`).
+  `apps/cyberchef/integration.ts`).
 
 ## 5. Write the entry
 

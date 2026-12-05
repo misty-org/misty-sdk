@@ -9,7 +9,7 @@ import {
   UNDO_OUTPUT,
   verbTools,
 } from "../category.js";
-import type { Undone, Verb, VerbSpecs } from "../category.js";
+import type { Undone, Verb, VerbSpecs, Without } from "../category.js";
 import type { PageTool } from "../page_tools.js";
 import type { JsonSchema } from "../standard.js";
 
@@ -55,7 +55,7 @@ export interface TimelineWriteInput {
 }
 
 export interface TimelineAddInput {
-  clips: (Omit<TimelineClip, "id"> & { id?: string })[];
+  clips: (Without<TimelineClip, "id"> & { id?: string })[];
 }
 
 export interface TimelineChangeInput {

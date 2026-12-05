@@ -9,7 +9,7 @@ import {
   UNDO_OUTPUT,
   verbTools,
 } from "../category.js";
-import type { Undone, Verb, VerbSpecs } from "../category.js";
+import type { Undone, Verb, VerbSpecs, Without } from "../category.js";
 import type { PageTool } from "../page_tools.js";
 import type { JsonSchema } from "../standard.js";
 
@@ -32,7 +32,7 @@ export interface ImageRead {
 }
 
 export interface ImageAddInput {
-  layers: (Omit<ImageLayer, "id" | "name"> & { name?: string; at?: number })[];
+  layers: (Without<ImageLayer, "id" | "name"> & { name?: string; at?: number })[];
 }
 
 export interface ImageChangeInput {

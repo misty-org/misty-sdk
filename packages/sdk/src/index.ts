@@ -22,7 +22,7 @@ export { createFrameTransport } from "./mcp.js";
 export { FILE_FORMAT, fileInput, filesInput, registerTool } from "./page_tools.js";
 export type { PageTool, PageToolAnnotations, PageToolOptions, PointTarget } from "./page_tools.js";
 export { CATEGORIES, CATEGORY_VERBS, categoryToolName, isCategory } from "./category.js";
-export type { Category, CategoryVerb } from "./category.js";
+export type { Category, CategoryVerb, Execute, Undone, Verb } from "./category.js";
 export { defineIntegration, whenGlobal } from "./integration.js";
 export type { Integration, IntegrationCall, IntegrationOptions, IntegrationTool } from "./integration.js";
 export { bindOpenFile } from "./integration.js";

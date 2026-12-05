@@ -9,7 +9,7 @@ import {
   UNDO_OUTPUT,
   verbTools,
 } from "../category.js";
-import type { Undone, Verb, VerbSpecs } from "../category.js";
+import type { Undone, Verb, VerbSpecs, Without } from "../category.js";
 import type { PageTool } from "../page_tools.js";
 import type { JsonSchema } from "../standard.js";
 
@@ -46,7 +46,7 @@ export interface CanvasRead {
 }
 
 export interface CanvasAddInput {
-  objects: (Omit<CanvasObject, "id"> & { id?: string })[];
+  objects: (Without<CanvasObject, "id"> & { id?: string })[];
 }
 
 export interface CanvasChangeInput {
