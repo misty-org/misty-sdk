@@ -281,15 +281,14 @@ export function startCraft(): void {
           if (unsaved === false) reopen();
         });
       },
-      current.folder ? { folder: current.folder } : undefined,
     );
   };
 
-  const uniqueName = async (folder: string | undefined, name: string): Promise<string> => {
+  const uniqueName = async (name: string): Promise<string> => {
     const taken = new Set<string>();
     let cursor: string | undefined;
     for (let left = 20; left >= 0; left--) {
-      const result = await misty!.files.list({ folder, cursor });
+      const result = await misty!.files.list({ cursor });
       for (const file of result.files || []) taken.add(String(file.name).toLowerCase());
       if (!result.next_cursor) break;
       cursor = result.next_cursor;
@@ -312,12 +311,10 @@ export function startCraft(): void {
 
   const saveToSpace = async (name: string, data: ArrayBuffer | Uint8Array, becomesFile: boolean): Promise<FileRef> => {
     const replacing = !!current && name.toLowerCase() === String(current.name).toLowerCase();
-    const folder = current?.folder;
-    const finalName = replacing ? current!.name : await uniqueName(folder, name);
+    const finalName = replacing ? current!.name : await uniqueName(name);
     const file = await misty!.files.save({
       name: finalName,
       mime: replacing && current!.mime ? current!.mime : mimeOf(finalName),
-      folder,
       data,
     });
     if (replacing || becomesFile || !current) setCurrent(file);
@@ -539,7 +536,7 @@ export function startCraft(): void {
       {
         offered: has.ui,
         name: "inspect_ui",
-        description: `Read ${label}'s own state: the open view and dialog, the window's size, the open documents with their ids and titles, whether they have unsaved changes, and which Space file is open.`,
+        description: `Read ${label}'s own state: the open view and dialog, the window's size, the open documents with their ids and titles, whether they have unsaved changes, and which artifact is open.`,
         inputSchema: { type: "object", properties: {}, additionalProperties: false },
         outputSchema: {
           type: "object",
@@ -547,8 +544,8 @@ export function startCraft(): void {
             app: { description: `${label}'s own state: the open view and dialog, the window's size and the open documents.` },
             space_file: {
               type: ["object", "null"],
-              description: "The Space file that is open, or null when none is.",
-              properties: { name: { type: "string" }, folder: { type: ["string", "null"] } },
+              description: "The artifact that is open, or null when none is.",
+              properties: { name: { type: "string" } },
             },
             unsaved: { type: "boolean", description: "Whether the open document has changes not yet saved." },
           },
@@ -597,7 +594,7 @@ export function startCraft(): void {
         const state = await page.request("ui.inspect", {});
         return {
           app: state,
-          space_file: current ? { name: current.name, folder: current.folder || null } : null,
+          space_file: current ? { name: current.name } : null,
           unsaved: hostSeen ? dirty : unsavedIn(state, 0) === true,
         };
       }

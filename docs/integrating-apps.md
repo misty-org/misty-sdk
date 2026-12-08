@@ -8,7 +8,7 @@ order: 11
 Misty lists an app only when agents can use it live: in the open tab, where the person watches the work happen and
 can step in. Every app sits on one ladder, and each rung adds to the one below:
 
-1. **Runs.** The maker's web build opens in a Space, with Space files through the SDK. Agents read it as a web page
+1. **Runs.** The maker's web build opens in a Space, with the Projects' artifacts through the SDK. Agents read it as a web page
    with Misty's screen tools.
 2. **Known.** A short brief tells agents what the app is for and how to do what people ask most.
 3. **Live.** The app's own tools act on the open tab, acted out so the person can watch. This is the rung an app
@@ -206,7 +206,7 @@ app already has.
 
 ## Rung 4: together
 
-Open the Space file as a live room and bind the app's editor to it with that editor's own Yjs binding, or keep
+Open the artifact as a live room and bind the app's editor to it with that editor's own Yjs binding, or keep
 objects by id in step with `bindStore`:
 
 ```ts

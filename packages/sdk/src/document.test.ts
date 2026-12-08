@@ -7,13 +7,12 @@ import { FILE_META } from "./room.js";
 import type { FileRoom } from "./room.js";
 import type { FileChange, FileRef, SaveOptions } from "./types.js";
 
-const ref = (id: string, name: string, updated_at = "t1", folder?: string): FileRef => ({
+const ref = (id: string, name: string, updated_at = "t1"): FileRef => ({
   id,
   name,
   mime: "text/vnd.mermaid",
   size: 1,
   updated_at,
-  ...(folder ? { folder } : {}),
 });
 
 interface Space {
@@ -53,11 +52,11 @@ function fakeMisty(options: { file?: string; live?: boolean; pages?: FileRef[][]
         if (space.fail?.save) throw new Error("disk full");
         space.saved.push(save);
         version += 1;
-        return ref(space.saved.length === 1 && !options.file ? "new" : (options.file ?? "new"), save.name, `saved-${version}`, save.folder);
+        return ref(space.saved.length === 1 && !options.file ? "new" : (options.file ?? "new"), save.name, `saved-${version}`);
       }),
       download: vi.fn(async (fileId: string) => {
         space.downloads.push(fileId);
-        return { file: ref(fileId, "Diagram.mmd", "t1", "docs"), data: new TextEncoder().encode(`data:${space.downloads.length}`).buffer };
+        return { file: ref(fileId, "Diagram.mmd", "t1"), data: new TextEncoder().encode(`data:${space.downloads.length}`).buffer };
       }),
       watch: vi.fn((listener: (change: FileChange) => void, watch?: unknown) => {
         space.watchers.add(listener);
@@ -122,8 +121,8 @@ afterEach(() => vi.useRealTimers());
 describe("freeFileName", () => {
   it("takes the base name when it is free and numbers it otherwise, across every page", async () => {
     const { misty } = fakeMisty({ pages: [[ref("1", "diagram.mmd")], [ref("2", "Diagram 2.mmd")]] });
-    await expect(freeFileName(misty, "Diagram", ".mmd", "docs")).resolves.toBe("Diagram 3.mmd");
-    expect(misty.files.list).toHaveBeenCalledWith({ accept: [".mmd"], cursor: "1", folder: "docs" });
+    await expect(freeFileName(misty, "Diagram", ".mmd")).resolves.toBe("Diagram 3.mmd");
+    expect(misty.files.list).toHaveBeenCalledWith({ accept: [".mmd"], cursor: "1" });
     const empty = fakeMisty();
     await expect(freeFileName(empty.misty, "Diagram", ".mmd")).resolves.toBe("Diagram.mmd");
   });
@@ -177,14 +176,14 @@ describe("openDocument", () => {
     await opened.ready;
     expect(opened.live).toBe(false);
     expect(options.shown).toEqual(["data:1"]);
-    expect(space.watchOptions).toEqual([{ folder: "docs" }]);
+    expect(space.watchOptions).toEqual([undefined]);
     opened.changed();
     opened.changed();
     await vi.advanceTimersByTimeAsync(49);
     expect(space.saved).toHaveLength(0);
     await vi.advanceTimersByTimeAsync(1);
     await vi.waitFor(() => expect(space.saved).toHaveLength(1));
-    expect(space.saved[0]).toMatchObject({ name: "Diagram.mmd", mime: "text/vnd.mermaid", folder: "docs" });
+    expect(space.saved[0]).toMatchObject({ name: "Diagram.mmd", mime: "text/vnd.mermaid" });
     expect(new TextDecoder().decode(space.saved[0]!.data as Uint8Array)).toBe("graph TD");
     await vi.waitFor(() => expect(opened.file?.updated_at).toBe("saved-1"));
     opened.destroy();

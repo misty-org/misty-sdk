@@ -1,5 +1,5 @@
 import { MistyError } from "./errors.js";
-import type { RoomOpened, RoomWireOptions } from "./protocol.js";
+import type { PlainRoomWireOptions, RoomOpened, RoomWireOptions } from "./protocol.js";
 import { SDK_CLIENT } from "./version.js";
 
 export type TokenSource = (options?: { fresh?: boolean }) => Promise<string>;
@@ -35,7 +35,7 @@ export interface WriteRequest {
   space: string;
   key: string;
   update: Uint8Array;
-  options?: RoomWireOptions;
+  options?: PlainRoomWireOptions;
 }
 
 export interface RequestTransport {
@@ -71,6 +71,7 @@ export type CloseName = keyof typeof CLOSE_CODES;
 export const LOST_LINK = 1006;
 
 export const FINAL_CLOSES: ReadonlySet<number> = new Set([
+  CLOSE_CODES.bad_open,
   CLOSE_CODES.unauthorized,
   CLOSE_CODES.forbidden,
   CLOSE_CODES.not_found,
@@ -86,6 +87,8 @@ export function closeCodeOf(name: unknown): number | undefined {
 
 export function closeError(code: number): MistyError {
   switch (code) {
+    case CLOSE_CODES.bad_open:
+      return new MistyError("invalid", "The server refused how this room was opened.");
     case CLOSE_CODES.unauthorized:
       return new MistyError("permission_denied", "The server didn't accept this sign-in for the room.");
     case CLOSE_CODES.forbidden:
@@ -158,6 +161,13 @@ export function openMessage(request: OpenRequest, token?: string): Record<string
 const isObject = (value: unknown): value is Record<string, unknown> =>
   typeof value === "object" && value !== null && !Array.isArray(value);
 
+function optionsOpened(options: Record<string, unknown>): RoomWireOptions {
+  const gc = typeof options.gc === "boolean" ? { gc: options.gc } : {};
+  if (options.sealed === true && typeof options.file === "string" && typeof options.project === "string")
+    return { file: options.file, project: options.project, sealed: true, ...gc };
+  return { ...(typeof options.history === "boolean" ? { history: options.history } : {}), ...gc };
+}
+
 export function readOpened(value: unknown): RoomOpened | null {
   if (!isObject(value) || typeof value.room !== "string") return null;
   const identity = isObject(value.identity) ? value.identity : {};
@@ -166,12 +176,7 @@ export function readOpened(value: unknown): RoomOpened | null {
     type: "opened",
     room: value.room,
     role: value.role === "view" ? "view" : "edit",
-    options: {
-      ...(typeof options.file === "string" ? { file: options.file } : {}),
-      ...(typeof options.text === "string" || options.text === null ? { text: options.text } : {}),
-      ...(typeof options.history === "boolean" ? { history: options.history } : {}),
-      ...(typeof options.gc === "boolean" ? { gc: options.gc } : {}),
-    },
+    options: optionsOpened(options),
     seats: typeof value.seats === "number" ? value.seats : 0,
     max_bytes: typeof value.max_bytes === "number" ? value.max_bytes : 0,
     identity: {

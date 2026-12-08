@@ -87,12 +87,20 @@ export type RoomParams =
   | { id: string; gc?: boolean; sync?: boolean; options?: RoomParamOptions }
   | { file: string; gc?: boolean; sync?: boolean; options?: RoomParamOptions };
 
-export interface RoomWireOptions {
-  file?: string;
-  text?: string | null;
+export interface PlainRoomWireOptions {
   history?: boolean;
   gc?: boolean;
 }
+
+export interface SealedRoomWireOptions {
+  file: string;
+  project: string;
+  sealed: true;
+  history?: false;
+  gc?: boolean;
+}
+
+export type RoomWireOptions = PlainRoomWireOptions | SealedRoomWireOptions;
 
 export interface RoomPerson {
   kind: "person" | "integration";
@@ -138,7 +146,7 @@ export interface Methods {
   "room.option": [{ id: string; message: Record<string, unknown> }, void];
   "room.frame": [{ conn: string; frame?: Uint8Array; message?: Record<string, unknown> }, void];
   "room.read": [{ key: string; as?: "update" | "json" }, { update?: Uint8Array; json?: Record<string, unknown> } | null];
-  "room.change": [{ key: string; update: Uint8Array; options?: RoomWireOptions }, void];
+  "room.change": [{ key: string; update: Uint8Array; options?: PlainRoomWireOptions }, void];
   "calls.join": [{ channel_id: string }, void];
   "calls.leave": [void, void];
   "calls.mute": [{ muted: boolean }, void];
@@ -166,9 +174,7 @@ export type RoomEvent =
   | { type: "option"; message: Record<string, unknown> };
 
 export interface WatchOptions {
-  folder?: string;
   accept?: string[];
-  default_folder?: boolean;
 }
 
 export interface Topics {
@@ -177,7 +183,7 @@ export interface Topics {
   "members.presence": [void, Presence[]];
   "files.watch": [WatchOptions | void, FileChange];
   room: [RoomParams, RoomEvent];
-  "room.frames": [{ key: string; options?: RoomWireOptions }, FrameEvent];
+  "room.frames": [{ key: string; options?: PlainRoomWireOptions }, FrameEvent];
   "calls.channels": [void, VoiceChannel[]];
   "calls.current": [void, CallState];
   "agents.control": [void, AgentControl];

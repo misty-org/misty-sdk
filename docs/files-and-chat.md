@@ -7,9 +7,9 @@ order: 2
 
 ## Files
 
-A Space's files are its artifacts: what its people and agents made, kept on the Space's server with every version,
-as Google Drive keeps them. Everyone in the Space sees them, and every app can reach them with the `files` permission.
-A file's `id` is its artifact's id.
+An app's files are the artifacts of the Projects its person belongs to: what the Projects' people and agents made,
+kept on the Space's server with every version. Every member of a Project sees its artifacts, and every app can reach
+them with the `files` permission. A file's `id` is its artifact's id.
 
 ```ts
 const [picked] = await misty.files.pick({ accept: ["image/*"] });
@@ -22,7 +22,6 @@ await misty.files.save({ name: "poster.png", mime: "image/png", data: new Uint8A
 - `save` makes a new artifact. Saving a file the app opened saves a new version of it: the newest save becomes the
   file, and the ones before stay in its version history, so nothing is merged and nothing is lost. `version` on a
   `FileRef` is its current version.
-- Artifacts have no folders; `folder` is accepted and ignored.
 - `list({ accept, limit, cursor })` returns a page; `next_cursor` continues it.
 - `watch(listener, { accept })` calls back as files are added, changed or removed, and returns a function that
   stops it.
@@ -30,7 +29,7 @@ await misty.files.save({ name: "poster.png", mime: "image/png", data: new Uint8A
 - `upload` and `download` move bytes without the picker.
 
 A `FileRef` may carry `in_use`: who has the file open now (`{ user_id, name, editing, you }`), so an app can show
-"Ana has this open". `misty.live.files()` keeps the Space's files current for you ([Live values](live-values.md)).
+"Ana has this open". `misty.live.files()` keeps the files current for you ([Live values](live-values.md)).
 
 To edit a file together, open it as a live document with `misty.room.forFile(fileId)`
 ([Live rooms](live-rooms.md#a-file-as-a-live-document)).
@@ -47,14 +46,13 @@ await misty.chat.post(
 );
 ```
 
-`post` adds a message from the person using the app to a channel (`{ channel }`, its id or name) or a direct
-message (`{ dm }`, a member's user id). A message is a list of spans: `text`, `mention` or `link`. A link to a
+`post` adds a message from the person using the app to a channel (`{ channel }`, its id or name). A message is a list of spans: `text`, `mention` or `link`. A link to a
 Misty address stays a link; any other address is written out as text. The optional card adds a link under the
 message, named by its `title`, that opens this app at `file_id` (or `route.params.file`), with `detail` under it.
 
 - `chat.openChat(target)` takes the person to a chat.
 - `chat.notify(userId, text, route?)` tells one member: the person using the app sees a notice, and anyone else
-  gets it as a direct message with a link back into the app.
+  is mentioned in the Space's chat with a link back into the app.
 
 ## Members
 

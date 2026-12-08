@@ -43,8 +43,8 @@ app's own name for the room. Inside Misty, Misty keeps each app's keys apart; co
 | --- | --- |
 | `gc` | `false` keeps deleted content |
 | `history` | `true` keeps versions of the room, thinned over time, which `room.history` lists, reads and restores |
-| `file` | binds the room to a Space file (below); `room.forFile(fileId, options)` is a short way to write `room(fileId, { file: fileId, ...options })` |
-| `text` | with `file`: the name of the `Y.Text` the server saves into the file (`"text"`), or `null` when the app saves the whole document itself |
+| `file` | binds the room to an artifact (below); `room.forFile(fileId, options)` is a short way to write `room(fileId, { file: fileId, ...options })` |
+| `text` | with `file`: the name of the `Y.Text` that holds the file's text (`"text"`), or `null` when the app saves the whole document itself |
 
 Whoever opens a room first fixes its options. Leaving an option out takes the room's; naming a different value
 loses the room with code `conflict`.
@@ -125,7 +125,7 @@ they leave.
 
 ## A file as a live document
 
-`room(key, { file })`, or `room.forFile(fileId)` for short, opens a Space file as a live document, after VS Code's custom editors: Misty opens the file,
+`room(key, { file })`, or `room.forFile(fileId)` for short, opens an artifact as a live document, after VS Code's custom editors: Misty opens the file,
 keeps everyone's copies in step and saves it, and the app only turns the document into bytes and back.
 
 ```ts
@@ -146,7 +146,8 @@ room.onWriter((writer) => {});
 ```
 
 - **Text** is `format: "text"`: the document is `room.text`, a `Y.Text` (named by the `text` option, `"text"` by
-  default), and the server saves it into the file itself. Bind an editor to it; no `load` or `serialize` is needed.
+  default), and the writer's Misty saves it into the file itself. Bind an editor to it; no `load` or `serialize` is
+  needed.
 - **Anything else** is `format: "app"`: the document is the app's own, and the app must give both `load` and
   `serialize`. An app that gives both asks for this format (`text: null`) when it opens the room first. Without
   them the room stops as soon as it learns the file's format, with code `unsupported`, rather than open a file it
@@ -169,9 +170,9 @@ room.onWriter((writer) => {});
   so the room was opened afresh from it. Open the file again.
 - The file is marked in use by this person while the room is open.
 
-Inside Misty, Misty runs the file's side itself (who writes, saving, versions, conflicted copies, renames, changes
-made elsewhere); connected straight to a server, the SDK runs that same code, reading and saving through the
-Space's drive. Either way the app sees the same `FileRoom`.
+Misty runs the file's side itself (who writes, saving, versions) and seals every change and presence update with the
+Project's key before it leaves the computer, so the server only relays what it can't read. Connected straight to a
+server, outside Misty, nothing holds that key: `room(key, { file })` and `forFile` fail there with `unsupported`.
 
 `forFile` needs a Misty that has it: check `misty.supports("room.sync")` first. On a Misty that doesn't say
 whether the file is loaded, `ready` waits only for the room to be in step.

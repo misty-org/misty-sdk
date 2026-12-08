@@ -179,12 +179,12 @@ describe("a connected Misty", () => {
     await misty.members.list();
     await misty.members.mentionables("an");
     await expect(misty.chat.post({ channel: "general" }, [{ kind: "text", text: "Hi" }])).resolves.toEqual({ message_id: "m1" });
-    await misty.chat.openChat({ dm: "bo" });
+    await misty.chat.openChat({ channel: "general" });
     await misty.chat.notify("bo", "Look", { path: "/x", params: {} });
     await misty.files.pick({ accept: ["text/plain"] });
     await misty.files.open("f1", "app-2");
     await misty.files.save({ name: "a.txt", mime: "text/plain", data: new Uint8Array([1]) });
-    await misty.files.list({ folder: "docs" });
+    await misty.files.list({ accept: ["text/plain"] });
     await misty.files.upload({ name: "b.txt", mime: "text/plain", data: new Uint8Array([2]) });
     await misty.files.download("f2");
     await misty.navigate({ path: "/x", params: {} }, { replace: true });
@@ -271,7 +271,7 @@ describe("a connected Misty", () => {
     misty.calls.channels((value) => heard.push(["channels", value]));
     misty.calls.current((value) => heard.push(["call", value]));
     misty.agents.control((value) => heard.push(["agent", value]));
-    const stopWatching = misty.files.watch((change) => heard.push(["files", change]), { folder: "docs" });
+    const stopWatching = misty.files.watch((change) => heard.push(["files", change]), { accept: ["text/plain"] });
     await settle();
     host.emit("members.presence", [{ user_id: "bo", state: "online", working: false }]);
     host.emit("calls.channels", []);
@@ -280,7 +280,7 @@ describe("a connected Misty", () => {
     host.emit("files.watch", { kind: "removed", id: "f1" });
     await settle();
     expect(heard.map(([kind]) => kind)).toEqual(["presence", "channels", "call", "agent", "files"]);
-    expect(host.subscribed("files.watch")[0].params).toEqual({ folder: "docs" });
+    expect(host.subscribed("files.watch")[0].params).toEqual({ accept: ["text/plain"] });
     stopWatching();
     await settle();
     expect(host.subscribed("files.watch")).toHaveLength(0);
@@ -308,7 +308,7 @@ describe("a connected Misty", () => {
     misty.close();
   });
 
-  it("lists a folder's files live, applying what changed while it listed", async () => {
+  it("lists the files live, applying what changed while it listed", async () => {
     let page = 0;
     const { host, misty } = open({
       "files.list": () => {
@@ -320,13 +320,13 @@ describe("a connected Misty", () => {
         return { files: [file("f1", "a.txt")] };
       },
     });
-    const files = misty.live.files({ folder: "docs", accept: ["text/plain"] });
-    expect(misty.live.files({ folder: "docs", accept: ["text/plain"] })).toBe(files);
+    const files = misty.live.files({ accept: ["text/plain"] });
+    expect(misty.live.files({ accept: ["text/plain"] })).toBe(files);
     const names: string[][] = [];
     files.subscribe((value) => value.value && names.push(value.value.map((each) => each.name)));
     await settle(8);
     expect(names.at(-1)).toEqual(["a.txt", "b.txt", "c.txt"]);
-    expect(host.requests("files.list")[1]).toEqual({ folder: "docs", accept: ["text/plain"], cursor: "next" });
+    expect(host.requests("files.list")[1]).toEqual({ accept: ["text/plain"], cursor: "next" });
     host.emit("files.watch", { kind: "removed", id: "f2" });
     host.emit("files.watch", { kind: "changed", file: file("f1", "z.txt") });
     await settle();
@@ -334,11 +334,11 @@ describe("a connected Misty", () => {
     misty.close();
   });
 
-  it("watches the default folder when none is named", async () => {
+  it("watches every file when no kinds are named", async () => {
     const { host, misty } = open({ "files.list": () => ({ files: [] }) });
     misty.live.files().subscribe(() => undefined);
     await settle();
-    expect(host.subscribed("files.watch")[0].params).toEqual({ default_folder: true });
+    expect(host.subscribed("files.watch")[0].params).toEqual({});
     misty.close();
   });
 
@@ -356,10 +356,10 @@ describe("a connected Misty", () => {
     misty.close();
 
     const other = open({ "files.list": () => new Promise(() => {}) });
-    const watched = other.misty.live.files({ folder: "x" });
+    const watched = other.misty.live.files({ accept: ["text/plain"] });
     watched.subscribe(() => undefined);
     await settle();
-    other.host.end("files.watch", { code: "not_found", message: "Folder gone." });
+    other.host.end("files.watch", { code: "not_found", message: "Files gone." });
     await settle();
     expect(watched.get().error).toMatchObject({ code: "not_found" });
     other.misty.close();

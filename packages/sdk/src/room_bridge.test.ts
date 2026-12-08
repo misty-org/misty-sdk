@@ -7,12 +7,11 @@ import * as Y from "yjs";
 import { createMisty } from "./client.js";
 import type { Misty } from "./client.js";
 import { MistyError } from "./errors.js";
-import type { FileRoomSession } from "./file_room_session.js";
 import { helloContext, settle } from "./host_fakes.fixture.js";
 import { FIRST_OFFERS } from "./protocol.js";
 import type { Frame, RoomEvent } from "./protocol.js";
 import { BRIDGE_CALLS, createRoomBridge, isFileRoomId, isRoomId } from "./room_bridge.js";
-import type { BridgeRoom, RoomBridge, RoomBridgeOptions, RoomSourceOptions } from "./room_bridge.js";
+import type { BridgeRoom, FileRoomSession, RoomBridge, RoomBridgeOptions, RoomSourceOptions } from "./room_bridge.js";
 
 const ana = { user_id: "ana", name: "Ana", tone: "blue" };
 

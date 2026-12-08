@@ -100,7 +100,7 @@ defineIntegration({
   and the room are let go and the new file is bound; `file` names one instead. `load` and `serialize` pass on to
   `room.forFile`, for a file that isn't plain text.
 - Where Misty can't open the file live (an older Misty, or an app without the `rooms` permission), nothing is
-  bound and the app stays as it was: its saves merge, or keep a conflicting copy, as any file in the drive does.
+  bound and the app stays as it was: each save is a new version of the artifact, the newest one winning.
 - In a tool, `call.room` is the bound room (`null` until it is), so an agent's edit goes through
   [`joinAsAgent(call.room, call.agent)`](agents-in-rooms.md) and lands under the agent's own name.
 - `integration.live` says where it stands: `room`, `binding`, `ready` (which rejects when the file couldn't be

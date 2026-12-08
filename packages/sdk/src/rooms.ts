@@ -1,14 +1,10 @@
 import * as Y from "yjs";
 import { bytesOf } from "./base64.js";
-import { bridgeRoomOf } from "./bridge_room.js";
 import type { Unsubscribe } from "./connection.js";
 import { MistyError, asMistyError, safely } from "./errors.js";
-import { fileRoomOpener } from "./file_room_session.js";
-import type { FileStore } from "./file_store.js";
-import type { RoomEvent, RoomWireOptions } from "./protocol.js";
-import { openFileRoom, settledWrites } from "./room.js";
-import type { FileRoom, FileRoomOptions, Room, RoomLink, RoomOptions } from "./room.js";
-import { createRoomBridge, type RoomBridge } from "./room_bridge.js";
+import type { PlainRoomWireOptions } from "./protocol.js";
+import { settledWrites } from "./room.js";
+import type { FileRoom, FileRoomOptions, Room, RoomOptions } from "./room.js";
 import { openRoomClient, type RoomClient } from "./room_client.js";
 import type { RequestTransport, Transport } from "./transport.js";
 import type { Identity } from "./types.js";
@@ -34,10 +30,8 @@ export interface Rooms {
 
 const JOIN_BOUND_MS = 60_000;
 
-export function wireOptionsOf(options: RoomOptions = {}): RoomWireOptions {
+export function wireOptionsOf(options: RoomOptions = {}): PlainRoomWireOptions {
   return {
-    ...(options.file === undefined ? {} : { file: options.file }),
-    ...(options.text === undefined ? {} : { text: options.text }),
     ...(options.history === undefined ? {} : { history: options.history }),
     ...(options.gc === undefined ? {} : { gc: options.gc }),
   };
@@ -171,51 +165,10 @@ const EMPTY_UPDATE = Y.encodeStateAsUpdate(new Y.Doc());
 const sameUpdate = (update: Uint8Array) =>
   update.length === EMPTY_UPDATE.length && update.every((byte, index) => byte === EMPTY_UPDATE[index]);
 
-export function localLink(bridge: RoomBridge): RoomLink {
-  return {
-    call: (method, params) => bridge.calls[method](params as unknown as Record<string, unknown>) as Promise<never>,
-    subscribe(_topic, params, listener, onEnd) {
-      let left = false;
-      let finished = false;
-      let stop: (() => void) | null = null;
-      const finish = (error?: unknown) => {
-        if (finished) return;
-        finished = true;
-        queueMicrotask(() => {
-          if (!left) onEnd(error === undefined ? undefined : asMistyError(error));
-        });
-      };
-      try {
-        stop = bridge.subscribe(
-          params as unknown as Record<string, unknown>,
-          (event: RoomEvent) =>
-            queueMicrotask(() => {
-              if (!left) listener(event);
-            }),
-          finish,
-        );
-      } catch (error) {
-        finish(error);
-        return () => {
-          left = true;
-        };
-      }
-      return () => {
-        if (left) return;
-        left = true;
-        if (!finished) stop?.();
-      };
-    },
-    onReset: () => () => undefined,
-  };
-}
-
 export interface DirectRoomsOptions {
   transport: Transport;
   space: string;
   identity: Identity;
-  files?: FileStore | (() => FileStore);
-  notice?(message: string): void;
 }
 
 export interface DirectRooms extends Rooms {
@@ -223,29 +176,24 @@ export interface DirectRooms extends Rooms {
   onClose(listener: () => void): Unsubscribe;
 }
 
+const sealedOnly = () =>
+  new MistyError("unsupported", "An artifact opens as a live document only inside Misty, which seals its room with the Project's key.");
+
 export function directRooms(options: DirectRoomsOptions): DirectRooms {
   const { transport, space, identity } = options;
   const open = new Map<string, () => void>();
   const closeListeners = new Set<() => void>();
   let closed = false;
-  let store: FileStore | null = null;
-  const storeOf = (): FileStore => {
-    if (store) return store;
-    const given = typeof options.files === "function" ? options.files() : options.files;
-    if (!given) throw new MistyError("unsupported", "This connection has no artifacts to open files from.");
-    store = given;
-    return given;
-  };
   const claim = (key: string) => {
     if (closed) throw new MistyError("closed", "This connection is closed.");
     if (open.has(key))
       throw new MistyError("conflict", "This room is already open in this app. Use the open one, or destroy it first.");
   };
-  const clientFor = (key: string, wire: RoomWireOptions) =>
+  const clientFor = (key: string, wire: PlainRoomWireOptions) =>
     openRoomClient({ transport, space, key, options: wire, identity });
   const plain = (key: string, roomOptions: RoomOptions = {}): Room => {
     claim(key);
-    const client = clientFor(key, wireOptionsOf({ ...roomOptions, file: undefined }));
+    const client = clientFor(key, wireOptionsOf(roomOptions));
     let done = false;
     const release = () => {
       if (done) return;
@@ -257,67 +205,19 @@ export function directRooms(options: DirectRoomsOptions): DirectRooms {
     open.set(key, destroy);
     return room;
   };
-  let bridge: RoomBridge | null = null;
-  const bridgeOf = () => {
-    if (bridge) return bridge;
-    const files = storeOf();
-    bridge = createRoomBridge({
-      identity: () => ({ user_id: identity.user_id, id: identity.user_id, name: identity.name, tone: identity.tone }),
-      source: (id, sourceOptions) =>
-        bridgeRoomOf(
-          clientFor(sourceOptions.key ?? id, {
-            ...(sourceOptions.gc ? {} : { gc: false }),
-            ...(sourceOptions.history === undefined ? {} : { history: sourceOptions.history }),
-          }),
-        ),
-      files: fileRoomOpener({
-        store: files,
-        open: (fileOptions) =>
-          clientFor(fileOptions.key, {
-            file: fileOptions.file,
-            ...(fileOptions.text === undefined ? {} : { text: fileOptions.text }),
-            ...(fileOptions.history === undefined ? {} : { history: fileOptions.history }),
-            ...(fileOptions.gc ? {} : { gc: false }),
-          }),
-        ...(options.notice ? { notice: options.notice } : {}),
-      }),
-    });
-    return bridge;
-  };
-  const host = { syncs: true, me: identity, options: true, option: true };
-  const fileRoom = (key: string, fileId: string, fileOptions: FileRoomOptions = {}): FileRoom => {
-    claim(key);
-    const link = localLink(bridgeOf());
-    const room = openFileRoom(link, fileId, { ...fileOptions, key }, host);
-    const destroy = () => room.destroy();
-    open.set(key, destroy);
-    const forget = () => {
-      if (open.get(key) === destroy) open.delete(key);
-    };
-    room.onLost(forget);
-    const leave = room.destroy.bind(room);
-    Object.defineProperty(room, "destroy", {
-      value: () => {
-        forget();
-        leave();
-      },
-    });
-    return room;
-  };
-  const room = ((key: string, roomOptions?: RoomOptions & FileRoomOptions) => {
-    if (roomOptions?.file !== undefined) {
-      const { file, ...rest } = roomOptions;
-      return fileRoom(key, file, rest);
-    }
+  const room = ((key: string, roomOptions?: RoomOptions & FileRoomOptions): Room | FileRoom => {
+    if (roomOptions?.file !== undefined) throw sealedOnly();
     return plain(key, roomOptions);
   }) as RoomOpener;
-  room.forFile = (fileId, fileOptions) => fileRoom(fileId, fileId, fileOptions);
+  room.forFile = () => {
+    throw sealedOnly();
+  };
   const requests = roomRequests({
     space,
     ...(transport.request ? { request: transport.request } : {}),
     join: (key, roomOptions) => {
       if (closed) throw new MistyError("closed", "This connection is closed.");
-      return roomOver(clientFor(key, wireOptionsOf({ ...roomOptions, file: undefined })), () => undefined);
+      return roomOver(clientFor(key, wireOptionsOf(roomOptions)), () => undefined);
     },
   });
   return {

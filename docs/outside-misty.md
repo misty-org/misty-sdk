@@ -92,16 +92,15 @@ const misty = await connect({ transport, space: "sp_1" });
 ```
 
 A room reconnects by itself by the server's close code: a room that lost access, was deleted, was opened with
-other options, or whose sign-in was signed out stops for good (`onLost`); one moved to another server reconnects
+other options or options the server refuses, or whose sign-in was signed out stops for good (`onLost`); one moved to another server reconnects
 there at once; one whose sign-in needs renewing gets a fresh access token and reconnects at once; anything else
 reconnects after a pause that grows with each failure in a row.
 
 ## File rooms
 
-`room(key, { file })` and `room.forFile(fileId)` work here too. The SDK runs the file's side itself (who writes,
-loading, saving with the version it started from, conflicted copies, renames and changes made elsewhere) and reads
-and saves through the Space's drive under the same sign-in, so the file is marked in use by this person while the
-room is open. Pass `files` to use another `FileStore`.
+An artifact's live document is a sealed room: Misty seals every change with the Project's key on the person's
+computer, and the server only relays what it can't read. Nothing outside Misty holds that key, so here
+`room(key, { file })` and `room.forFile(fileId)` fail with `unsupported`. Open the artifact inside Misty instead.
 
 ## For hosts
 
@@ -110,9 +109,6 @@ Misty's window uses the same pieces the SDK runs outside it, so there is one imp
 - `openRoomClient({ transport, space, key, options, identity })` is one room over a transport: its `doc`,
   `awareness`, `synced`, `opened` (the server's `opened` message), `history`, reconnection, and option messages
   (`send`, `onMessage`).
-- `fileRoomOpener({ store, open })` runs the `file` option over a room client and a `FileStore`, the drive it reads
-  and saves through: `entry`, `read`, `write` (with the version the save started from), `copy` (a file beside it),
-  `watch` (the drive's changes, pushed), and optionally `hold` (marking it in use), `versions` (the server's
-  content version) and `ref`.
 - `createRoomBridge({ identity, source, files })` is the host's side of the app protocol's rooms: the calls and the
-  `room` topic, over those two.
+  `room` topic, over `source` (a room client for each plain room) and `files`, a `FileRoomOpener` that opens an
+  artifact's sealed room and runs its file side.

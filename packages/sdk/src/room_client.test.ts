@@ -54,6 +54,16 @@ describe("the room client", () => {
     client.close();
   });
 
+  it("gives up when the server refuses how the room was opened", async () => {
+    const server = memoryServer({ admit: () => CLOSE_CODES.bad_open });
+    const client = openRoomClient({ transport: server.transport, space: "sp_1", key: "board" });
+    const lost = await new Promise<MistyError>((resolve) => client.onLost(resolve));
+    expect(lost.code).toBe("invalid");
+    await settle();
+    expect(server.opens).toHaveLength(1);
+    client.close();
+  });
+
   it("reconnects at once to the address a moved message names", async () => {
     let first = true;
     const server = memoryServer({
@@ -186,48 +196,12 @@ describe("connect with a transport", () => {
 });
 
 describe("a file room over a direct connection", () => {
-  it("loads the file's text as the writer and shows it to the app", async () => {
-    const server = memoryServer({
-      afterOpen: (peer) => {
-        if (!peer.request.options.file) return;
-        peer.sendText({
-          option: "file",
-          type: "file_writer",
-          writer: true,
-          dirty: false,
-          read_only: false,
-          loaded: false,
-          generation: "g1",
-          base: 0,
-          has_writer: true,
-        });
-      },
-    });
-    const entry = {
-      id: "file-1",
-      name: "a.txt",
-      path: "/a.txt",
-      kind: "file" as const,
-      version: 3,
-      size: 5,
-      mtime_ms: 1,
-      state: "downloaded" as const,
-    };
-    const store = {
-      entry: async () => entry,
-      read: async () => new TextEncoder().encode("hello").buffer as ArrayBuffer,
-      write: vi.fn(async () => entry),
-      copy: vi.fn(async () => entry),
-      watch: () => () => undefined,
-    };
-    const misty = await connect({ transport: server.transport, space: "sp_1", files: store });
-    const room = misty.room.forFile("file-1");
-    await room.ready;
-    expect(room.text.toString()).toBe("hello");
-    expect(room.writer).toBe(true);
-    expect(room.file?.name).toBe("a.txt");
-    expect(server.opens[0]!.request).toMatchObject({ key: "file-1", options: { file: "file-1" } });
-    await vi.waitFor(() => expect(server.rooms.get("file-1")!.doc.getText("text").toString()).toBe("hello"));
+  it("is refused, since only Misty seals a file's room", async () => {
+    const server = memoryServer();
+    const misty = await connect({ transport: server.transport, space: "sp_1" });
+    expect(() => misty.room.forFile("file-1")).toThrow(expect.objectContaining({ code: "unsupported" }));
+    expect(() => misty.room("notes", { file: "file-1" })).toThrow(expect.objectContaining({ code: "unsupported" }));
+    expect(server.opens).toHaveLength(0);
     misty.close();
   });
 });

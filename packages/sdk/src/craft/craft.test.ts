@@ -88,7 +88,6 @@ const file = (over: Partial<FileRef> = {}): FileRef => ({
   name: "Poster.psd",
   mime: "image/vnd.adobe.photoshop",
   size: 3,
-  folder: "art",
   updated_at: "t1",
   ...over,
 });
@@ -341,7 +340,7 @@ describe("a Craft app's tools", () => {
 });
 
 describe("a Craft app's state", () => {
-  it("reports its own state, the open Space file and whether it has unsaved changes", async () => {
+  it("reports its own state, the open artifact and whether it has unsaved changes", async () => {
     const page = craftPage({ "ui.inspect": { view: "edit", doc: { isDirty: true } } }, { uiInspect: () => ({}) });
     const { call } = await startPage({
       page,
@@ -350,7 +349,7 @@ describe("a Craft app's state", () => {
     });
     await expect(call("inspect_ui")).resolves.toEqual({
       app: { view: "edit", doc: { isDirty: true } },
-      space_file: { name: "Poster.psd", folder: "art" },
+      space_file: { name: "Poster.psd" },
       unsaved: true,
     });
     page.request.mockResolvedValueOnce({ view: "edit" });
@@ -387,7 +386,7 @@ describe("a Craft app's files", () => {
     expect(heard[0]!.detail).toEqual({ version: "1", handoff: false });
     expect(heard[1]!.detail).toMatchObject({ name: "Poster.psd" });
     expect(new Uint8Array((heard[1]!.detail as { bytes: ArrayBuffer }).bytes)).toEqual(new Uint8Array([1, 2, 3]));
-    expect(host().subscribed("files.watch")[0]!.params).toEqual({ folder: "art" });
+    expect(host().subscribed("files.watch")[0]!.params).toBeUndefined();
   });
 
   it("drops the route's file on the canvas of an app that started without a host", async () => {
@@ -453,13 +452,12 @@ describe("a Craft app's files", () => {
     expect(host().requests("files.save")[0]).toMatchObject({
       name: "Poster.psd",
       mime: "image/vnd.adobe.photoshop",
-      folder: "art",
     });
     expect(heard.at(-1)).toEqual({ kind: "saved", detail: { id: "save-1" } });
     expect(host().requests("files.list")).toEqual([]);
   });
 
-  it("saves a copy under a name not yet taken in the folder, paging through it", async () => {
+  it("saves a copy under a name not yet taken, paging through the files", async () => {
     let page = 0;
     const handlers = {
       ...opening().handlers,
@@ -473,8 +471,8 @@ describe("a Craft app's files", () => {
     const { fire, host } = await startPage({ page: craftPage(), route: { file: "f1" }, handlers });
     fire("save", { name: "Copy.png", bytes: bytes(1) });
     await settle(8);
-    expect(host().requests("files.list")).toEqual([{ folder: "art" }, { folder: "art", cursor: "more" }]);
-    expect(host().requests("files.save")[0]).toMatchObject({ name: "Copy 3.png", mime: "image/png", folder: "art" });
+    expect(host().requests("files.list")).toEqual([{}, { cursor: "more" }]);
+    expect(host().requests("files.save")[0]).toMatchObject({ name: "Copy 3.png", mime: "image/png" });
     expect(host().subscribed("files.watch")).toHaveLength(1);
     fire("save", { name: "Export", bytes: bytes(1), saveAs: true });
     await settle(8);
@@ -489,7 +487,7 @@ describe("a Craft app's files", () => {
     fire("save", { name: "nothing" });
     await settle(8);
     expect(host().requests("files.save")).toHaveLength(1);
-    expect(host().requests("files.save")[0]).toMatchObject({ name: "document", folder: undefined });
+    expect(host().requests("files.save")[0]).toMatchObject({ name: "document" });
     expect(host().subscribed("files.watch")).toHaveLength(1);
   });
 

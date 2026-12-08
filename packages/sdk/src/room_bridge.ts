@@ -5,7 +5,6 @@ import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
 import type { BridgeRoom } from "./bridge_room.js";
 import { MistyError, asMistyError } from "./errors.js";
-import type { FileRoomOpener, FileRoomSession } from "./file_room_session.js";
 import { ROOM_OPTIONS_FEATURE, type RoomEvent, type RoomProblemCode } from "./protocol.js";
 import { AGENT_CLAIM } from "./agents.js";
 import { IDENTITY_FIELD } from "./room_client.js";
@@ -25,6 +24,30 @@ export interface RoomSourceOptions {
 }
 
 export type RoomSource = (id: string, options: RoomSourceOptions) => BridgeRoom | Promise<BridgeRoom>;
+
+export interface FileRoomSession {
+  room: BridgeRoom;
+  started(): void;
+  admit(update: Uint8Array): boolean;
+  serialized(request: number, data: Uint8Array): Promise<void>;
+  serializeFailed(request: number, message: string): void;
+  close(): void;
+}
+
+export interface FileRoomOpenOptions {
+  gc: boolean;
+  key?: string;
+  text?: string | null;
+  history?: boolean;
+  signal?: AbortSignal;
+}
+
+export type FileRoomOpener = (
+  fileId: string,
+  options: FileRoomOpenOptions,
+  emit: (event: RoomEvent) => void,
+  fail: (error: MistyError) => void,
+) => Promise<FileRoomSession>;
 
 const FROM_APP = Symbol("misty-app-room");
 

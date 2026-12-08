@@ -12,7 +12,7 @@
 </p>
 
 `@misty/sdk` connects an open-source web app to the Misty Space it runs in. Through it an app reaches the
-Space's files, members, presence, chat and calls, shares a live Yjs document (`room()`) or a stream of updates
+Projects' artifacts, the Space's members, presence, chat and calls, shares a live Yjs document (`room()`) or a stream of updates
 (`updates()`), and gives agents its own MCP tools. It's one TypeScript package for any web build, whatever
 framework the app uses, and it binds no editor: the app binds its own to a live room.
 

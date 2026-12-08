@@ -104,7 +104,7 @@ person saw it work.
 ## 8. Rung 4, where the app allows it
 
 If the app keeps its document in CodeMirror, Monaco, ProseMirror, TipTap or objects by id, and you can change the
-app, open the Space file with `misty.room.forFile(fileId)`, bind it with the matching `@misty/sdk/<editor>`
+app, open the artifact with `misty.room.forFile(fileId)`, bind it with the matching `@misty/sdk/<editor>`
 binding, and set `"collab": "room"` in the manifest. Otherwise leave it at rung 3.
 
 ## 9. Report

@@ -6,7 +6,7 @@ import * as Y from "yjs";
 import type { Unsubscribe } from "./connection.js";
 import { MistyError, asMistyError, safely } from "./errors.js";
 import { historyOver, type RoomHistory } from "./history.js";
-import type { RoomOpened, RoomWireOptions } from "./protocol.js";
+import type { PlainRoomWireOptions, RoomOpened } from "./protocol.js";
 import { retryDelay } from "./timing.js";
 import {
   CLOSE_CODES,
@@ -40,7 +40,7 @@ export interface RoomClientOptions {
   transport: Transport;
   space: string;
   key: string;
-  options?: RoomWireOptions;
+  options?: PlainRoomWireOptions;
   identity?: Identity;
   doc?: Y.Doc;
 }
@@ -120,7 +120,7 @@ const problemFor = (code: unknown, message: unknown): MistyError => {
 
 export function openRoomClient(options: RoomClientOptions): RoomClient {
   const { transport, space, key } = options;
-  const wire: RoomWireOptions = { ...(options.options ?? {}) };
+  const wire: PlainRoomWireOptions = { ...(options.options ?? {}) };
   const ownsDoc = options.doc === undefined;
   const doc = options.doc ?? new Y.Doc({ gc: wire.gc ?? true });
   const awareness = new Awareness(doc);

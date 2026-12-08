@@ -119,9 +119,9 @@ Each needs the permission in its row; a call outside what was approved fails wit
 | `chat.notify` | `chat.post` | `{ user_id, text, route? }` | |
 | `files.pick` | `files` | `{ accept?, multiple? }` | `FileRef[]` (empty when the person cancels) |
 | `files.open` | `files` | `{ file_id, app_id? }` | |
-| `files.save` | `files` | `{ name, mime, folder?, data }` | `FileRef` |
-| `files.list` | `files` | `{ folder?, accept?, limit?, cursor? }` | `{ files: FileRef[], next_cursor? }` |
-| `files.upload` | `files` | `{ name, mime, folder?, data }` | `FileRef` |
+| `files.save` | `files` | `{ name, mime, data }` | `FileRef` |
+| `files.list` | `files` | `{ accept?, limit?, cursor? }` | `{ files: FileRef[], next_cursor? }` |
+| `files.upload` | `files` | `{ name, mime, data }` | `FileRef` |
 | `files.download` | `files` | `{ file_id }` | `{ file: FileRef, data: ArrayBuffer }` |
 | `room.update` | `rooms` | `{ id, update }` | |
 | `room.awareness` | `rooms` | `{ id, update }` | |
@@ -135,21 +135,21 @@ Each needs the permission in its row; a call outside what was approved fails wit
 
 ### Chat
 
-- `target` is `{ channel }` (a channel's id or its name) or `{ dm }` (a member's user id).
+- `target` is `{ channel }` (a channel's id or its name).
 - `spans` is a list of `{ kind: "text", text }`, `{ kind: "mention", mention: { kind: "member" | "role", id } }`
   and `{ kind: "link", url, text? }`. A link to a Misty address (`/spaces/…`) stays a link; any other address is
   written out as text.
 - `card` is `{ title, detail?, route?, file_id? }`: a link under the message that opens this app, at that file.
 - `chat.open` takes the person to that chat in their own window.
-- `chat.notify` tells one member: the person using the app sees a notice in their window; anyone else gets it as a
-  direct message from them, with a link back to the app.
+- `chat.notify` tells one member: the person using the app sees a notice in their window; anyone else is
+  mentioned in the Space's chat, with a link back to the app.
 
 ### Files
 
-A `FileRef` is `{ id, name, mime, size, version?, updated_at, in_use? }`: one of the Space's artifacts, `id` its
-artifact id and `version` its current version. `in_use` lists who has the file open now: `{ user_id, name,
-editing, you }`. Artifacts have no folders; `folder` is accepted and ignored. Saving a file the app opened saves a new
-version: the newest save wins and the earlier versions stay in its history.
+A `FileRef` is `{ id, name, mime, size, version?, updated_at, in_use? }`: one of the artifacts of the Projects the
+person belongs to, `id` its artifact id and `version` its current version. `in_use` lists who has the file open now:
+`{ user_id, name, editing, you }`. Saving a file the app opened saves a new version: the newest save wins and the
+earlier versions stay in its history.
 
 ## Topics
 
@@ -158,7 +158,7 @@ version: the newest save wins and the earlier versions stay in its history.
 | `theme` | | | The theme |
 | `route` | | | The route |
 | `members.presence` | `members` | | `Presence[]`, everyone at once |
-| `files.watch` | `files` | `{ folder?, accept?, default_folder? }` | `{ kind: "added" \| "changed", file }` or `{ kind: "removed", id }` |
+| `files.watch` | `files` | `{ accept? }` | `{ kind: "added" \| "changed", file }` or `{ kind: "removed", id }` |
 | `room` | `rooms` | `{ id, gc?, sync? }` or `{ file, gc?, sync? }` | A room event, below |
 | `calls.channels` | `calls` | | `{ channel_id, name, people: string[] }[]` |
 | `calls.current` | `calls` | | `{ channel_id: string \| null, mic_on }` |
@@ -178,7 +178,7 @@ A room is a Yjs document with awareness, kept on the Space's server.
 
 - `{ id }` is one of the app's own rooms: any id of 1 to 128 of `A-Z a-z 0-9 _ . : -`. Everyone who opens the same
   id shares it.
-- `{ file }` opens a Space file as a live document (added), described below. Its room id in calls is
+- `{ file }` opens an artifact as a live document (added), described below. Its room id in calls is
   `file/<file id>`, which no app room id can be.
 - `gc: false` keeps deleted content in the app's document and in Misty's copy of the room. A Space's server that
   doesn't keep deleted content yet still collects it in its own copy.
@@ -243,11 +243,12 @@ window may act for, Misty sends its states as gone.
 
 ### Files as live documents
 
-`{ file }` opens the live document of a Space file, after VS Code's custom editors: Misty owns opening, saving
-and keeping the document, and the app only turns it into bytes.
+`{ file }` opens the live document of an artifact, after VS Code's custom editors: Misty owns opening, saving
+and keeping the document, and the app only turns it into bytes. The room is sealed: Misty seals every change and
+presence update with the Project's key before it leaves the computer, and the server only relays what it can't read.
 
 - `format` is `text` for plain text (Markdown, code, CSV and the like): the document is the `Y.Text` named
-  `text`, and the server saves it into the file itself. Anything else is `app`: the document is the app's own,
+  `text`, and Misty saves it into the file itself. Anything else is `app`: the document is the app's own,
   and every app has its own room for the file.
 - One open copy holds the writer's lease, held on the server by its connection and passed to another open copy
   when it closes. There is no timer and no election among apps. The `file` event's `writer` says whether this
@@ -261,13 +262,13 @@ and keeping the document, and the app only turns it into bytes.
   the room is in step. When `loaded`, `editable` and `writer` are all `false`, nobody who can edit the file has it
   open, and its content can't be shown live. A Misty that sends `has_writer: true` with them has an editor in the
   room still loading the file, so wait for `loaded`; once `has_writer` is `false`, nobody is.
-- Misty may ask for `serialize` once more when the room was replaced on the server while this copy held changes
-  that never reached it. It keeps those bytes beside the file as a conflicted copy, then ends the room with the
-  `reloaded` problem, whose message names the copy.
-- When the file changed somewhere else while the room held unsaved changes, Misty keeps the room's content beside
-  the file as a conflicted copy before the room is replaced. For that moment the server takes no document changes
-  from anyone: Misty holds the app's `room.update`s, says so with a `stalled` problem, and sends them on once the
-  server takes changes again, or keeps them in the copy when the room is replaced. The app needs to do nothing.
+- When the room was replaced on the server while this copy held changes that never reached it, Misty ends the room
+  with the `reloaded` problem, saying those changes couldn't be kept.
+- When the file changed somewhere else while the room held unsaved changes, Misty never saves over the newer
+  version: the room keeps its content, Misty stops saving and says so with a `save_failed` problem, and the person
+  opens the file again to carry on from the newer version. While the server takes no document changes for a moment,
+  Misty holds the app's `room.update`s, says so with a `stalled` problem, and sends them on once it takes changes
+  again. The app needs to do nothing.
 - When the room has changed, Misty asks the writing copy to `serialize`. The app answers
   `room.serialized { id, request, data }` with the file's bytes, or `{ id, request, error }`, and Misty saves the
   file. Nothing unsaved is lost in the meantime: it lives in the room on the server until a writer saves it. Answer
@@ -276,11 +277,11 @@ and keeping the document, and the app only turns it into bytes.
 
 ### Room options (added)
 
-Where Misty lists `room.options` among its topics, a `room` subscription may carry `options`, and Misty passes
-them to the server when it opens the room:
+Where Misty lists `room.options` among its topics, a `room` subscription may carry `options`, and Misty opens the
+room with them:
 
-- `history: true` keeps versions of the room (below).
-- For `{ file }`: `text`, the name of the `Y.Text` the server saves (`"text"` by default), or `null` when the app
+- `history: true` keeps versions of an app's own room (below). A file's room keeps none.
+- For `{ file }`: `text`, the name of the `Y.Text` that holds the file's text (`"text"` by default), or `null` when the app
   saves the whole document itself through `load` and `serialize` (the `app` format). An app that gives both
   `load` and `serialize` sends `text: null`. `key`, when the room's key isn't the file's id.
 
@@ -306,7 +307,8 @@ protocol (y-websocket frames and JSON option messages) through Misty, which forw
 own sign-in. Misty prefixes the key with the app's id, so apps never share a room by accident; the app never sees a
 token. The SDK uses this for a room whose key the first version can't name.
 
-- `room.frames { key, options? }` is one connection to the room. Its events are
+- `room.frames { key, options? }` is one connection to the room, with `history` and `gc` as its options; a file's
+  room can't be opened this way. Its events are
   `{ type: "opened", conn, opened }` (the server's `opened` message), `{ type: "binary", frame }`,
   `{ type: "text", message }` and `{ type: "closed", code, reason }`, with the server's close codes.
 - `room.frame { conn, frame }` sends one binary frame on it, `room.frame { conn, message }` one text frame.

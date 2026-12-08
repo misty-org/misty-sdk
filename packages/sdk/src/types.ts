@@ -86,7 +86,7 @@ export interface Card {
   file_id?: string;
 }
 
-export type ChatTarget = { channel: string } | { dm: string };
+export type ChatTarget = { channel: string };
 
 export interface FileUse {
   user_id: string;
@@ -101,7 +101,6 @@ export interface FileRef {
   mime: string;
   size: number;
   app_id?: string;
-  folder?: string;
   version?: number;
   updated_at: string;
   in_use?: FileUse[];
@@ -117,12 +116,10 @@ export interface PickOptions {
 export interface SaveOptions {
   name: string;
   mime: string;
-  folder?: string;
   data: ArrayBuffer | Uint8Array | Blob;
 }
 
 export interface ListFilesOptions {
-  folder?: string;
   accept?: string[];
   limit?: number;
   cursor?: string;
@@ -138,7 +135,6 @@ export type FileChange = { kind: "added" | "changed"; file: FileRef } | { kind: 
 export interface UploadOptions {
   name: string;
   mime: string;
-  folder?: string;
   data: ArrayBuffer | Uint8Array | Blob;
 }
 

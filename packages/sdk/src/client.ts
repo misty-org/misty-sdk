@@ -15,8 +15,6 @@ import { isRoomId } from "./room_bridge.js";
 import { openRoomClient } from "./room_client.js";
 import { directRooms, roomOver, roomRequests, wireOptionsOf } from "./rooms.js";
 import type { RoomOpener, Rooms } from "./rooms.js";
-import { serverFileStore } from "./file_store_server.js";
-import type { FileStore } from "./file_store.js";
 import { apiBase, collabAddress, signIn } from "./sign_in.js";
 import type { DeviceCode } from "./sign_in.js";
 import { applyTheme } from "./theme.js";
@@ -62,7 +60,6 @@ type LiveTopic = "members.presence" | "calls.channels" | "calls.current" | "agen
 export type { RoomOpener };
 
 export interface LiveFilesOptions {
-  folder?: string;
   accept?: string[];
 }
 
@@ -105,7 +102,7 @@ export interface Misty extends Rooms {
     open(fileId: string, appId?: string): Promise<void>;
     save(options: SaveOptions): Promise<FileRef>;
     list(options?: ListFilesOptions): Promise<FilePage>;
-    watch(listener: (change: FileChange) => void, options?: { folder?: string; accept?: string[] }): Unsubscribe;
+    watch(listener: (change: FileChange) => void, options?: { accept?: string[] }): Unsubscribe;
     upload(options: UploadOptions): Promise<FileRef>;
     download(fileId: string): Promise<{ file: FileRef; data: ArrayBuffer }>;
   };
@@ -210,9 +207,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
         if (change.kind === "removed") files.delete(change.id);
         else files.set(change.file.id, change.file);
       };
-      const watch: WatchOptions = filesOptions.folder
-        ? { folder: filesOptions.folder, accept: filesOptions.accept }
-        : { accept: filesOptions.accept, default_folder: true };
+      const watch: WatchOptions = { accept: filesOptions.accept };
       const stop = connection.subscribe(
         "files.watch",
         watch,
@@ -239,11 +234,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
           files.clear();
           let cursor: string | undefined;
           for (let page = 0; page < MAX_LISTED_PAGES; page += 1) {
-            const result = await connection.call("files.list", {
-              folder: filesOptions.folder,
-              accept: filesOptions.accept,
-              cursor,
-            });
+            const result = await connection.call("files.list", { accept: filesOptions.accept, cursor });
             if (closed) return;
             for (const found of result.files) files.set(found.id, found);
             cursor = result.next_cursor;
@@ -288,7 +279,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
         transport: framesTransport,
         space: context.space.id,
         key,
-        options: wireOptionsOf({ ...roomOptions, file: undefined }),
+        options: wireOptionsOf(roomOptions),
         identity: me,
       }),
       () => undefined,
@@ -360,7 +351,7 @@ function buildMisty(connection: Connection, context: HelloResult, options: Creat
       call: () => once("call", () => topicValue("calls.current")),
       agent: () => once("agent", () => topicValue("agents.control")),
       files: (filesOptions) =>
-        once(`files:${JSON.stringify([filesOptions?.folder ?? null, filesOptions?.accept ?? null])}`, () =>
+        once(`files:${JSON.stringify(filesOptions?.accept ?? null)}`, () =>
           liveFiles(filesOptions),
         ),
     },
@@ -435,8 +426,6 @@ export interface TransportConnectOptions {
   transport: Transport;
   space: string;
   identity?: Identity;
-  files?: FileStore;
-  notice?(message: string): void;
 }
 
 export interface ServerConnectOptions {
@@ -448,8 +437,6 @@ export interface ServerConnectOptions {
   name?: string;
   onCode?: (code: DeviceCode) => void;
   keychain?: boolean;
-  files?: FileStore;
-  notice?(message: string): void;
   fetch?: typeof fetch;
   WebSocket?: WebSocketConstructor;
 }
@@ -484,8 +471,6 @@ async function connectDirect(options: DirectConnectOptions): Promise<MistyClient
       transport: options.transport,
       space: options.space,
       identity: options.identity ?? nobody,
-      ...(options.files ? { files: options.files } : {}),
-      ...(options.notice ? { notice: options.notice } : {}),
     });
     return {
       spaceId: options.space,
@@ -524,18 +509,6 @@ async function connectDirect(options: DirectConnectOptions): Promise<MistyClient
     transport,
     space,
     identity: signedIn.identity,
-    files:
-      options.files ??
-      (() =>
-        serverFileStore({
-          api,
-          space,
-          token,
-          ...(options.name === undefined ? {} : { name: options.name }),
-          ...(options.fetch ? { fetch: options.fetch } : {}),
-          ...(options.WebSocket ? { WebSocket: options.WebSocket } : {}),
-        })),
-    ...(options.notice ? { notice: options.notice } : {}),
   });
   return {
     spaceId: space,

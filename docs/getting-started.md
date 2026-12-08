@@ -41,8 +41,8 @@ with `internal` when Misty doesn't answer in time: a minute for most, longer for
 | `route()`, `onRoute()`, `navigate()` | The app's own address inside the Space |
 | `members` | The member list, presence and mention suggestions |
 | `chat` | Posting into the Space's chat, opening a chat, notifying someone |
-| `files` | Picking, opening, saving and watching Space files, with who has each open |
-| `room(key, options)`, `room.forFile(fileId)` | A live shared Yjs document, of the app's own or of a Space file |
+| `files` | Picking, opening, saving and watching the Projects' artifacts, with who has each open |
+| `room(key, options)`, `room.forFile(fileId)` | A live shared Yjs document, of the app's own or of an artifact |
 | `read(key)`, `change(key, edit)` | A room's content, or one change to it, without joining |
 | `calls` | The Space's voice channels and this window's call |
 | `agents.control()` | When an agent drives the app in this window |

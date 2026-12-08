@@ -50,6 +50,7 @@ export type {
   MethodName,
   Methods,
   Offers,
+  PlainRoomWireOptions,
   RoomEvent,
   RoomOpened,
   RoomParamOptions,
@@ -57,6 +58,7 @@ export type {
   RoomPerson,
   RoomProblemCode,
   RoomWireOptions,
+  SealedRoomWireOptions,
   TopicName,
   Topics,
   WatchOptions,
@@ -69,21 +71,17 @@ export type { RoomHistory, RoomVersion } from "./history.js";
 export { openRoomClient } from "./room_client.js";
 export type { RoomClient, RoomClientOptions, RoomStatus, SyncTap } from "./room_client.js";
 export { BRIDGE_CALLS, BRIDGE_TOPICS, bridgeRoomOf, createRoomBridge, isFileRoomId, isRoomId } from "./room_bridge.js";
-export type { BridgeRoom, RoomBridge, RoomBridgeOptions, RoomSource, RoomSourceOptions, RoomStamp } from "./room_bridge.js";
-export { fileRoomOpener } from "./file_room_session.js";
 export type {
-  FileFormat as FileRoomFormat,
-  FileRoomClientOptions,
-  FileRoomDeps,
+  BridgeRoom,
   FileRoomOpener,
   FileRoomOpenOptions,
   FileRoomSession,
-} from "./file_room_session.js";
-export { conflictedCopyName } from "./file_room_copies.js";
-export { fileRefOf } from "./file_store.js";
-export type { FileEntry, FileEntryState, FileEntryUse, FileStore, FileStoreChange, FileStoreItem, FileVersions } from "./file_store.js";
-export { serverFileStore } from "./file_store_server.js";
-export type { ServerFileStoreOptions } from "./file_store_server.js";
+  RoomBridge,
+  RoomBridgeOptions,
+  RoomSource,
+  RoomSourceOptions,
+  RoomStamp,
+} from "./room_bridge.js";
 export { signIn } from "./sign_in.js";
 export type { DeviceCode, SignedIn, SignInOptions } from "./sign_in.js";
 export { CLOSE_CODES, FINAL_CLOSES } from "./transport.js";

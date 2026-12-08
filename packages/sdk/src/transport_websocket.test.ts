@@ -65,7 +65,7 @@ function socketKind(behave: { onSend?: (socket: FakeSocket, data: unknown) => vo
   return { Socket: Socket as unknown as WebSocketConstructor, made };
 }
 
-const said = { type: "opened", room: "rm_deck", role: "view", options: { file: "f1" }, seats: 2, max_bytes: 9, identity: { kind: "integration", id: "int_1", name: "Bot" } };
+const said = { type: "opened", room: "rm_deck", role: "view", options: { history: false, gc: true, file: "f1", project: "pr_1", sealed: true }, seats: 2, max_bytes: 9, identity: { kind: "integration", id: "int_1", name: "Bot" } };
 
 function recorder() {
   const events: unknown[][] = [];
@@ -138,7 +138,7 @@ describe("webSocketTransport", () => {
     link.sendBinary(new Uint8Array([8]));
     link.sendText({ type: "file_save" });
     expect(events).toEqual([
-      ["opened", { ...said, role: "view", options: { file: "f1" }, identity: { kind: "integration", id: "int_1", name: "Bot" } }],
+      ["opened", { ...said, role: "view", options: { file: "f1", project: "pr_1", sealed: true, gc: true }, identity: { kind: "integration", id: "int_1", name: "Bot" } }],
       ["text", said],
       ["binary", [1, 2, 3]],
       ["binary", [4, 5]],

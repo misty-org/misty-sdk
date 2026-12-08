@@ -5,7 +5,7 @@ order: 8
 
 # Live values
 
-Everything that changes while the app runs (who is online, the voice channels, this window's call, a folder's
+Everything that changes while the app runs (who is online, the voice channels, this window's call, the
 files, an agent driving the app) is a live value: `get()` gives what it is now, and `subscribe()` calls back with
 each change. The shape is the one Svelte's stores, React's `useSyncExternalStore` and Vue's refs take, so no
 framework package is needed.
@@ -25,7 +25,7 @@ const stop = presence.subscribe(({ status, value, error }) => {
 | `misty.live.presence()` | `Presence[]`: everyone's state, status and the app they have open | `members` |
 | `misty.live.voiceChannels()` | `VoiceChannel[]` | `calls` |
 | `misty.live.call()` | `CallState`: this window's call in the Space | `calls` |
-| `misty.live.files({ folder, accept })` | `FileRef[]` in a folder (the app's own by default), sorted by name, with who has each open | `files` |
+| `misty.live.files({ accept })` | `FileRef[]`, the artifacts the app can reach, sorted by name, with who has each open | `files` |
 | `misty.live.agent()` | `AgentControl`: an agent driving the app in this window, and who has control | |
 
 Each state is `{ status, value, error }`: `status` is `waiting` until the first value arrives, `ready` once it

@@ -33,11 +33,11 @@ export interface OpenedDocument {
 const bytesOf = async (data: FileData): Promise<Uint8Array | ArrayBuffer | Blob> =>
   typeof data === "string" ? new TextEncoder().encode(data) : data;
 
-export async function freeFileName(misty: Misty, base: string, extension: string, folder?: string): Promise<string> {
+export async function freeFileName(misty: Misty, base: string, extension: string): Promise<string> {
   const taken = new Set<string>();
   let cursor: string | undefined;
   for (let page = 0; page < MAX_LISTED_PAGES; page += 1) {
-    const result = await misty.files.list({ accept: [extension], cursor, ...(folder ? { folder } : {}) });
+    const result = await misty.files.list({ accept: [extension], cursor });
     for (const file of result.files) taken.add(file.name.toLowerCase());
     if (!result.next_cursor) break;
     cursor = result.next_cursor;
@@ -100,7 +100,7 @@ export function openDocument(misty: Misty, options: DocumentOptions): OpenedDocu
         saving = true;
         void Promise.resolve(options.current())
           .then(bytesOf)
-          .then((data) => misty.files.save({ name: at.name, mime: at.mime || options.mime, folder: at.folder, data }))
+          .then((data) => misty.files.save({ name: at.name, mime: at.mime || options.mime, data }))
           .then((saved) => {
             savedAt = saved.updated_at;
             setFile(saved);
@@ -127,7 +127,6 @@ export function openDocument(misty: Misty, options: DocumentOptions): OpenedDocu
             })
             .catch(() => undefined);
         },
-        got.file.folder ? { folder: got.file.folder } : undefined,
       ),
     );
   };
