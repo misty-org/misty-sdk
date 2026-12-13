@@ -7,8 +7,8 @@ order: 7
 
 A Space's voice channels are calls people drop into: no ringing, and whoever is in a channel
 hears everyone else in it. With the `calls` permission an app can show them in its own interface and steer
-the person's call. The call itself runs in Misty's window, end-to-end encrypted between the people's
-computers; an app never touches its sound or video, and neither does the Space's server.
+the person's call. The call itself runs in Misty's window, encrypted in transit through the
+Space's server and not end-to-end; an app never touches its sound or video.
 
 ```ts
 const stop = misty.calls.channels((channels) => {
