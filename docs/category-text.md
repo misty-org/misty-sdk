@@ -29,4 +29,3 @@ await provideText({ read: { description: "Read the source.", execute: () => ({ t
 `bindMonacoModel` keeps a Monaco model and a room's `Y.Text` in step and draws everyone's selection in their color.
 It takes the app's own `monaco`, so the SDK loads no editor.
 
-In the registry: the Mermaid live editor, WordCraft.

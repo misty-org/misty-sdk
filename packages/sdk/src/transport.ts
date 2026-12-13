@@ -163,8 +163,6 @@ const isObject = (value: unknown): value is Record<string, unknown> =>
 
 function optionsOpened(options: Record<string, unknown>): RoomWireOptions {
   const gc = typeof options.gc === "boolean" ? { gc: options.gc } : {};
-  if (options.sealed === true && typeof options.file === "string" && typeof options.project === "string")
-    return { file: options.file, project: options.project, sealed: true, ...gc };
   return { ...(typeof options.history === "boolean" ? { history: options.history } : {}), ...gc };
 }
 

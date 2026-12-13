@@ -19,5 +19,3 @@ An image is layers of pixels with adjustments.
 `IMAGE_SPECS` holds each one's standard description, schemas and step line, which a verb given as an object may
 replace.
 
-In the registry: PhotoCraft, TextureCraft, LightCraft, through `@misty/sdk/craft` (`image_read`, then Craft's own
-`commands` and `execute`).

@@ -7,8 +7,7 @@
 <p align="center">
   <a href="https://mistysys.com">Website</a> ·
   <a href="https://mistysys.com/docs/sdk/getting-started">Docs</a> ·
-  <a href="https://discord.gg/B5WgSw6uX">Discord</a> ·
-  <a href="https://github.com/misty-org/misty-registry">Registry</a>
+  <a href="https://discord.gg/B5WgSw6uX">Discord</a>
 </p>
 
 `@misty/sdk` connects an open-source web app to the Misty Space it runs in. Through it an app reaches the
@@ -33,8 +32,7 @@ room.doc.getText("title").insert(0, "Launch");
 
 ## Bring an app to Misty
 
-An app is listed in [Misty's registry](https://github.com/misty-org/misty-registry) once agents can use it
-through its own tools. [Integrating apps](https://mistysys.com/docs/sdk/integrating-apps) shows how;
+An app works with Misty once agents can use it through its own tools. [Integrating apps](https://mistysys.com/docs/sdk/integrating-apps) shows how;
 [`kit/INTEGRATE.md`](kit/INTEGRATE.md) is the same work as steps to hand your agent with the app's source.
 `npx misty-sdk check misty-app.json` checks the entry before anyone tries the app.
 

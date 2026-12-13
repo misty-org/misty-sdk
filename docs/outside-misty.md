@@ -98,9 +98,9 @@ reconnects after a pause that grows with each failure in a row.
 
 ## File rooms
 
-An artifact's live document is a sealed room: Misty seals every change with the Project's key on the person's
-computer, and the server only relays what it can't read. Nothing outside Misty holds that key, so here
-`room(key, { file })` and `room.forFile(fileId)` fail with `unsupported`. Open the artifact inside Misty instead.
+An artifact's live document is opened by Misty, which loads the artifact into the room and saves its versions back
+for the person who has it open. Nothing outside Misty does that work, so here `room(key, { file })` and
+`room.forFile(fileId)` fail with `unsupported`. Open the artifact inside Misty instead.
 
 ## For hosts
 
@@ -111,4 +111,4 @@ Misty's window uses the same pieces the SDK runs outside it, so there is one imp
   (`send`, `onMessage`).
 - `createRoomBridge({ identity, source, files })` is the host's side of the app protocol's rooms: the calls and the
   `room` topic, over `source` (a room client for each plain room) and `files`, a `FileRoomOpener` that opens an
-  artifact's sealed room and runs its file side.
+  artifact's room and runs its file side.

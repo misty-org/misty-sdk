@@ -30,10 +30,12 @@ export interface Rooms {
 
 const JOIN_BOUND_MS = 60_000;
 
-export function wireOptionsOf(options: RoomOptions = {}): PlainRoomWireOptions {
+export function wireOptionsOf(options: RoomOptions & { file?: string; mode?: "yjs" | "oplog" } = {}): PlainRoomWireOptions {
   return {
     ...(options.history === undefined ? {} : { history: options.history }),
     ...(options.gc === undefined ? {} : { gc: options.gc }),
+    ...(options.file === undefined ? {} : { file: options.file }),
+    ...(options.mode === undefined ? {} : { mode: options.mode }),
   };
 }
 
@@ -176,9 +178,6 @@ export interface DirectRooms extends Rooms {
   onClose(listener: () => void): Unsubscribe;
 }
 
-const sealedOnly = () =>
-  new MistyError("unsupported", "An artifact opens as a live document only inside Misty, which seals its room with the Project's key.");
-
 export function directRooms(options: DirectRoomsOptions): DirectRooms {
   const { transport, space, identity } = options;
   const open = new Map<string, () => void>();
@@ -191,7 +190,7 @@ export function directRooms(options: DirectRoomsOptions): DirectRooms {
   };
   const clientFor = (key: string, wire: PlainRoomWireOptions) =>
     openRoomClient({ transport, space, key, options: wire, identity });
-  const plain = (key: string, roomOptions: RoomOptions = {}): Room => {
+  const plain = (key: string, roomOptions: RoomOptions & { file?: string; mode?: "yjs" | "oplog" } = {}): Room => {
     claim(key);
     const client = clientFor(key, wireOptionsOf(roomOptions));
     let done = false;
@@ -205,13 +204,46 @@ export function directRooms(options: DirectRoomsOptions): DirectRooms {
     open.set(key, destroy);
     return room;
   };
-  const room = ((key: string, roomOptions?: RoomOptions & FileRoomOptions): Room | FileRoom => {
-    if (roomOptions?.file !== undefined) throw sealedOnly();
+  const fileRoom = (key: string, fileId: string, roomOptions?: FileRoomOptions): FileRoom => {
+    const base = plain(key, { ...roomOptions, file: fileId });
+    return {
+      ...base,
+      fileId,
+      get file() {
+        return null;
+      },
+      get format() {
+        return null;
+      },
+      get text() {
+        return base.doc.getText("text");
+      },
+      get writer() {
+        return true;
+      },
+      get loaded() {
+        return true;
+      },
+      get editable() {
+        return true;
+      },
+      get ready() {
+        return base.synced;
+      },
+      onFile() {
+        return () => undefined;
+      },
+      onWriter() {
+        return () => undefined;
+      },
+    };
+  };
+  const room = ((key: string, roomOptions?: RoomOptions & FileRoomOptions & { file?: string }): Room | FileRoom => {
+    if (roomOptions?.file !== undefined) return fileRoom(key, roomOptions.file, roomOptions);
     return plain(key, roomOptions);
   }) as RoomOpener;
-  room.forFile = () => {
-    throw sealedOnly();
-  };
+  room.forFile = (fileId: string, roomOptions?: FileRoomOptions): FileRoom =>
+    fileRoom(`file:${fileId}`, fileId, roomOptions);
   const requests = roomRequests({
     space,
     ...(transport.request ? { request: transport.request } : {}),

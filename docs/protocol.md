@@ -244,8 +244,8 @@ window may act for, Misty sends its states as gone.
 ### Files as live documents
 
 `{ file }` opens the live document of an artifact, after VS Code's custom editors: Misty owns opening, saving
-and keeping the document, and the app only turns it into bytes. The room is sealed: Misty seals every change and
-presence update with the Project's key before it leaves the computer, and the server only relays what it can't read.
+and keeping the document, and the app only turns it into bytes. The room is the server's ordinary Yjs room for the
+file, open to the people who may read the artifact; the server keeps it encrypted at rest.
 
 - `format` is `text` for plain text (Markdown, code, CSV and the like): the document is the `Y.Text` named
   `text`, and Misty saves it into the file itself. Anything else is `app`: the document is the app's own,

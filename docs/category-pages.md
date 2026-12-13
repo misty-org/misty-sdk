@@ -23,4 +23,3 @@ replace.
 `pdfText(pdf, page, through?)` reads the text of a run of pages (20 at most), `pdfFind(pdf, text)` gives the pages a
 phrase is on with the line around it, and `pdfPageNumber` checks a page number, over any PDF.js document.
 
-In the registry: PDF.js, PdfCraft.

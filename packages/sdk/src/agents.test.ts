@@ -40,6 +40,31 @@ describe("agentOfCall", () => {
 });
 
 describe("an agent in a room", () => {
+  it("starts from what the room has applied, never from changes the room still waits on", async () => {
+    const { room, watcher, close } = await roomPair();
+    const elsewhere = new Y.Doc();
+    elsewhere.getText("t").insert(0, "first");
+    const first = Y.encodeStateAsUpdate(elsewhere);
+    const before = Y.encodeStateVector(elsewhere);
+    elsewhere.getText("t").insert(5, " second");
+    const second = Y.encodeStateAsUpdate(elsewhere, before);
+    Y.applyUpdate(room.doc, second);
+    expect(room.doc.store.pendingStructs).not.toBeNull();
+    const agent = joinAsAgent(room, scout);
+    expect(agent.doc.store.pendingStructs).toBeNull();
+    const sent: unknown[] = [];
+    room.doc.on("update", (_update: Uint8Array, origin: unknown) => sent.push(origin));
+    agent.transact((doc) => doc.getMap("cards").set("c1", "Launch"));
+    expect(sent).toContain(agent.origin);
+    Y.applyUpdate(room.doc, first);
+    expect(room.doc.getText("t").toString()).toBe("first second");
+    expect(agent.doc.getText("t").toString()).toBe("first second");
+    await vi.waitFor(() => expect(watcher.doc.getMap("cards").get("c1")).toBe("Launch"));
+    agent.destroy();
+    elsewhere.destroy();
+    close();
+  });
+
   it("edits live for everyone under its own origin, outside the person's own changes", async () => {
     const { room, watcher, close } = await roomPair();
     const agent = joinAsAgent(room, scout);

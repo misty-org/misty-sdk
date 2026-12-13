@@ -170,9 +170,8 @@ room.onWriter((writer) => {});
   so the room was opened afresh from it. Open the file again.
 - The file is marked in use by this person while the room is open.
 
-Misty runs the file's side itself (who writes, saving, versions) and seals every change and presence update with the
-Project's key before it leaves the computer, so the server only relays what it can't read. Connected straight to a
-server, outside Misty, nothing holds that key: `room(key, { file })` and `forFile` fail there with `unsupported`.
+Misty runs the file's side itself (who writes, saving, versions). Connected straight to a server, outside Misty,
+nothing does that work: `room(key, { file })` and `forFile` fail there with `unsupported`.
 
 `forFile` needs a Misty that has it: check `misty.supports("room.sync")` first. On a Misty that doesn't say
 whether the file is loaded, `ready` waits only for the room to be in step.

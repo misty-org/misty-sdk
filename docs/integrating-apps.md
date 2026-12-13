@@ -25,7 +25,7 @@ source.
 
 - **Page tools**, when you can change the app: the app registers its tools on its page with WebMCP's
   `registerTool`. This is the way for a maker, and it works in any browser that ships WebMCP too.
-- **A registry integration**, when you can't: a script in Misty's registry, written with `defineIntegration` over the app's own
+- **An integration**, when you can't: a script written with `defineIntegration` over the app's own
   scripting interface (a global object, a command registry, a control channel), loaded into the maker's
   unchanged build.
 
@@ -86,8 +86,7 @@ See [Agent tools](mcp-tools.md) for page tools in more depth, and for an app wit
 
 ## misty-app.json
 
-The app's entry: the same shape as an entry in Misty's registry (`apps/<id>.json` there). A maker keeps it at the
-top of their repository; for an app whose maker doesn't, the entry lives in the registry. Declare every tool in
+The app's entry. A maker keeps it at the top of their repository. Declare every tool in
 `manifest.tools`, so agents see them before the app opens: calling one opens the app in a tab of its own.
 
 ```json
@@ -133,8 +132,7 @@ top of their repository; for an app whose maker doesn't, the entry lives in the 
 
 The declared tools and the ones the code registers must be the same: same names, schemas and annotations. An app
 on an integration adds `"mcp": "integration"` and `"integration": "misty/integration.js"` to its `manifest`. Every
-app names its `category` there. The registry's README
-lists the rest of the entry (the release asset, the icon, the page policy).
+app names its `category` there.
 
 ### The brief
 
@@ -198,11 +196,9 @@ defineIntegration<Tunes>({
   [Binding your editor](bindings.md#from-an-integration).
 - `call.act` skips the pointer's travel while the person has pressed Speed up over the app.
 
-The integration lives in the registry at `apps/<id>/integration.ts` and imports `@misty/sdk` like any module (`import {
-defineIntegration, whenGlobal } from "@misty/sdk/integration"`); the registry bundles it with the SDK into the one script
-Misty loads into the running app. An app whose release
-exposes no interface at all gets one from a small patch in its registry build recipe, which only exposes what the
-app already has.
+The integration imports `@misty/sdk` like any module (`import {
+defineIntegration, whenGlobal } from "@misty/sdk/integration"`), and is bundled with the SDK into the one script
+Misty loads into the running app.
 
 ## Rung 4: together
 
@@ -249,12 +245,11 @@ build results for an app's own MCP server.
 Install the app in a development Misty, open it in a Space, and ask an agent on each of the four engines to do what
 the brief says people ask for most. Watch each run in the tab: the agent finds the app through `apps_list`, lists
 its tools with `app_tools` and acts on the open page, and what it made is there when it's done. Once it works on all
-four, mark the version in the registry's `tried.json` (`npm run tried <id>`). A new version is listed only once it
-has been tried again.
+four, it is ready.
 
 ## Checking it
 
-`misty-sdk check` reads a `misty-app.json` (or a registry entry) and says what is wrong with it before any engine
+`misty-sdk check` reads a `misty-app.json`  and says what is wrong with it before any engine
 runs: the manifest's own problems (`manifestProblems`), each declared tool's schemas, annotations and phrase, and
 the brief.
 

@@ -60,7 +60,7 @@ second argument holds the app's own tools beyond its category (an export, a play
 
 ## Library support
 
-A category carries the code an app's editor needs to take part, and only what a registry app uses: `@misty/sdk/text`
+A category carries the code an app's editor needs to take part, and only what an app uses: `@misty/sdk/text`
 binds a Monaco model to a live room, `@misty/sdk/canvas` binds an Excalidraw board to one and carries the object
 store (as `@misty/sdk/scene` does), `@misty/sdk/pages` reads and searches a PDF.js document, and
 `@misty/sdk/timeline` reads a BeepBox song as a timeline. Each takes the app's own copy of its library, so the SDK

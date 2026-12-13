@@ -118,8 +118,7 @@ That is all the page does. `hostMcpAppPage` is the MCP Apps host inside the app'
 
 ### A server outside the page
 
-When the app's MCP server doesn't run in a browser, it runs as the app's local server (`server_program` in the
-registry: one program from the maker's pinned release, on `127.0.0.1`, reachable only from that app's page), and
+When the app's MCP server doesn't run in a browser, it runs as the app's local server (one program from the maker's release, on `127.0.0.1`, reachable only from that app's page), and
 the page joins the two over MCP's Streamable HTTP transport:
 
 ```ts
@@ -134,8 +133,7 @@ connectMcpAppServer(page, httpMcpServer(window.__MISTY_APP_SERVER__ + "/mcp"));
 `httpMcpServer(url)` speaks Streamable HTTP to the server (JSON and event-stream answers, its session id), and
 `connectMcpAppServer(page, server)` passes every message between them (Misty gives the page its server's address
 as `window.__MISTY_APP_SERVER__`), so Misty, agents and the view reach the
-server as they would one in the page. The registry entry then carries this page as its build, and the server as
-its `server_program`. The server has to be a program of its own: a server that needs Node installed ships as a
+server as they would one in the page. The server has to be a program of its own: a server that needs Node installed ships as a
 single executable (Node's single executable applications, or `bun build --compile`), since Misty runs no runtime
 of its own for apps.
 

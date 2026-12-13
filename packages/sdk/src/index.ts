@@ -58,7 +58,6 @@ export type {
   RoomPerson,
   RoomProblemCode,
   RoomWireOptions,
-  SealedRoomWireOptions,
   TopicName,
   Topics,
   WatchOptions,
@@ -112,3 +111,41 @@ export { freeFileName, openDocument } from "./document.js";
 export type { DocumentOptions, OpenedDocument } from "./document.js";
 export { colorsOf, peersOf, trustIdentity } from "./identity.js";
 export type { Peer } from "./identity.js";
+export { createDirectSpaceClients } from "./api_client.js";
+export type {
+  AgentsClient,
+  ArtifactsClient,
+  DirectSpaceClients,
+  MemoryClient,
+  MemoryFile,
+  ProjectsClient,
+  ServerApiOptions,
+  SpaceAgentRecord,
+  SpaceArtifact,
+  SpaceArtifactVersion,
+  SpaceChannel,
+  SpaceMember,
+  SpaceMessage,
+  SpaceProject,
+  SpaceRole,
+  SpaceTask,
+  SpaceTaskLabel,
+  SpacesClient,
+} from "./api_client.js";
+export { openOtRoom } from "./ot_room.js";
+export type { OtEnvelope, OtPeer, OtRoomClient, OtRoomOptions, OtTransform } from "./ot_room.js";
+export { actionSafetyOf, createDomainRouter, jsonResult, paginate, textResult } from "./tools/router.js";
+export type {
+  ActionSafety,
+  BaseToolContext,
+  DomainAction,
+  DomainRouter,
+  DomainSpec,
+  DomainToolDefinition,
+  PaginatedResult,
+  ToolsListOptions,
+} from "./tools/router.js";
+export { createMistyDomains, createMistyToolRouter } from "./tools/domains.js";
+export type { AppControlHost, EditorDomainName, EditorHandler, MistyToolContext, OrchestratorRunHost } from "./tools/domains.js";
+export { CORE_SYSTEM_INSTRUCTIONS, CORE_TOOL_DEFINITIONS } from "./tools/core_tools.js";
+export type { CoreToolDefinition, CoreToolName, CoreToolParameterSchema } from "./tools/core_tools.js";

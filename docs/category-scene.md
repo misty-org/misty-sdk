@@ -21,4 +21,3 @@ replace.
 
 `@misty/sdk/scene` carries the same object store as `canvas` (`bindStore`).
 
-In the registry: the three.js editor, CADCraft, MaterialCraft.

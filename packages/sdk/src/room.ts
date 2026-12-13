@@ -3,6 +3,7 @@ import * as encoding from "lib0/encoding";
 import { Awareness, applyAwarenessUpdate, encodeAwarenessUpdate } from "y-protocols/awareness";
 import * as syncProtocol from "y-protocols/sync";
 import * as Y from "yjs";
+import { bytesOf } from "./base64.js";
 import { Connection, type Unsubscribe } from "./connection.js";
 import { MistyError, safely } from "./errors.js";
 import { historyOver, type RoomHistory } from "./history.js";
@@ -124,13 +125,6 @@ const openIds = new WeakMap<RoomLink, Set<string>>();
 const writes = new WeakMap<Room, () => Promise<void>>();
 
 export const settledWrites = (room: Room): Promise<void> => writes.get(room)?.() ?? Promise.resolve();
-
-const bytesOf = (value: unknown): Uint8Array => {
-  if (value instanceof Uint8Array) return value;
-  if (value instanceof ArrayBuffer) return new Uint8Array(value);
-  if (ArrayBuffer.isView(value)) return new Uint8Array(value.buffer, value.byteOffset, value.byteLength);
-  return new Uint8Array(0);
-};
 
 async function fileBytes(data: FileData): Promise<Uint8Array> {
   if (typeof data === "string") return new TextEncoder().encode(data);

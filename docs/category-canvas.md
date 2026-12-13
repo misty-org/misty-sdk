@@ -41,4 +41,3 @@ const board = bindExcalidraw(room, { api, excalidraw: { CaptureUpdateAction, rec
 // in its onPointerUpdate: board.pointer(pointer, button)
 ```
 
-In the registry: Excalidraw, draw.io, DeckCraft, VectorCraft, FigCraft, DesignCraft.

@@ -196,12 +196,15 @@ describe("connect with a transport", () => {
 });
 
 describe("a file room over a direct connection", () => {
-  it("is refused, since only Misty seals a file's room", async () => {
+  it("opens a server-authenticated file room with file option", async () => {
     const server = memoryServer();
     const misty = await connect({ transport: server.transport, space: "sp_1" });
-    expect(() => misty.room.forFile("file-1")).toThrow(expect.objectContaining({ code: "unsupported" }));
-    expect(() => misty.room("notes", { file: "file-1" })).toThrow(expect.objectContaining({ code: "unsupported" }));
-    expect(server.opens).toHaveLength(0);
+    const room = misty.room.forFile("file-1");
+    await room.synced;
+    expect(room.fileId).toBe("file-1");
+    expect(room.id).toBe("file:file-1");
+    expect(server.opens).toHaveLength(1);
+    room.destroy();
     misty.close();
   });
 });

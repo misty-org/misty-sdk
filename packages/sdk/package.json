@@ -60,6 +60,10 @@
       "types": "./dist/text/index.d.ts",
       "default": "./dist/text/index.js"
     },
+    "./text/tiptap": {
+      "types": "./dist/text/tiptap.d.ts",
+      "default": "./dist/text/tiptap.js"
+    },
     "./canvas": {
       "types": "./dist/canvas/index.d.ts",
       "default": "./dist/canvas/index.js"
@@ -108,13 +112,36 @@
     "node": ">=18"
   },
   "peerDependencies": {
+    "@tiptap/y-tiptap": "^3.3.0",
     "lib0": "^0.2.99",
+    "prosemirror-model": "^1.25.0",
+    "prosemirror-transform": "^1.10.0",
     "y-protocols": "^1.0.6",
     "yjs": "^13.6.20"
   },
+  "peerDependenciesMeta": {
+    "@tiptap/y-tiptap": {
+      "optional": true
+    },
+    "prosemirror-model": {
+      "optional": true
+    },
+    "prosemirror-transform": {
+      "optional": true
+    }
+  },
   "devDependencies": {
+    "@tiptap/core": "^3.35.2",
+    "@tiptap/markdown": "^3.35.2",
+    "@tiptap/pm": "^3.35.2",
+    "@tiptap/starter-kit": "^3.35.2",
+    "@tiptap/y-tiptap": "^3.3.2",
     "esbuild": "^0.21.5",
     "lib0": "^0.2.99",
+    "prosemirror-model": "^1.25.13",
+    "prosemirror-state": "^1.4.4",
+    "prosemirror-transform": "^1.12.8",
+    "prosemirror-view": "^1.44.2",
     "y-protocols": "^1.0.6",
     "yjs": "^13.6.20"
   },

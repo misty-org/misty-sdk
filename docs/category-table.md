@@ -19,4 +19,3 @@ A table is cells by row and column, with formulas.
 `TABLE_SPECS` holds each one's standard description, schemas and step line, which a verb given as an object may
 replace.
 
-In the registry: GridCraft, through `@misty/sdk/craft` (`table_read`, then Craft's own `commands` and `execute`).

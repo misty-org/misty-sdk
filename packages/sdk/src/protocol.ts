@@ -90,17 +90,11 @@ export type RoomParams =
 export interface PlainRoomWireOptions {
   history?: boolean;
   gc?: boolean;
+  file?: string;
+  mode?: "yjs" | "oplog";
 }
 
-export interface SealedRoomWireOptions {
-  file: string;
-  project: string;
-  sealed: true;
-  history?: false;
-  gc?: boolean;
-}
-
-export type RoomWireOptions = PlainRoomWireOptions | SealedRoomWireOptions;
+export type RoomWireOptions = PlainRoomWireOptions;
 
 export interface RoomPerson {
   kind: "person" | "integration";

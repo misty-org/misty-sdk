@@ -1,7 +1,6 @@
 import { Awareness, encodeAwarenessUpdate, applyAwarenessUpdate, removeAwarenessStates } from "y-protocols/awareness";
 import * as Y from "yjs";
-import type { Room } from "./room.js";
-import { stopOutdatedCheck } from "./room_client.js";
+import { identityOf, stopOutdatedCheck } from "./room_client.js";
 import type { AgentCaller, Identity } from "./types.js";
 
 export const AGENT_CLAIM = "agent";
@@ -25,6 +24,12 @@ export interface AgentInRoomOptions {
   captureTimeout?: number;
 }
 
+export interface AgentHost {
+  doc: Y.Doc;
+  awareness: Awareness;
+  identity?(clientId: number): Identity | null;
+}
+
 export interface AgentInRoom {
   readonly agent: AgentCaller;
   readonly doc: Y.Doc;
@@ -35,15 +40,16 @@ export interface AgentInRoom {
   undo(): boolean;
   redo(): boolean;
   setPresence(presence: Record<string, unknown> | null): void;
+  setFields(fields: Record<string, unknown> | null): void;
   readonly editing: AgentEditing[];
   destroy(): void;
 }
 
 const locals = new WeakMap<Y.Doc, Map<number, Identity>>();
 
-const joined = new WeakMap<Room, Map<string, AgentInRoom>>();
+const joined = new WeakMap<AgentHost, Map<string, AgentInRoom>>();
 
-export function localAgentIdentity(room: Room, clientId: number): Identity | null {
+export function localAgentIdentity(room: AgentHost, clientId: number): Identity | null {
   return locals.get(room.doc)?.get(clientId) ?? null;
 }
 
@@ -86,13 +92,25 @@ function editedIn(doc: Y.Doc, transaction: Y.Transaction): AgentEditing[] {
   return edits.slice(0, MAX_EDITING);
 }
 
-export function joinAsAgent(room: Room, agent: AgentCaller, options: AgentInRoomOptions = {}): AgentInRoom {
+function appliedState(doc: Y.Doc): Uint8Array {
+  const { pendingStructs, pendingDs } = doc.store;
+  doc.store.pendingStructs = null;
+  doc.store.pendingDs = null;
+  try {
+    return Y.encodeStateAsUpdate(doc);
+  } finally {
+    doc.store.pendingStructs = pendingStructs;
+    doc.store.pendingDs = pendingDs;
+  }
+}
+
+export function joinAsAgent(room: AgentHost, agent: AgentCaller, options: AgentInRoomOptions = {}): AgentInRoom {
   const already = joined.get(room)?.get(agent.id);
   if (already) return already;
   const main = room.doc;
   const doc = new Y.Doc({ gc: main.gc });
   const origin = { agent: agent.id };
-  Y.applyUpdate(doc, Y.encodeStateAsUpdate(main), MIRRORED);
+  Y.applyUpdate(doc, appliedState(main), MIRRORED);
   const fromMain = (update: Uint8Array, from: unknown) => {
     if (from === origin) return;
     Y.applyUpdate(doc, update, MIRRORED);
@@ -113,8 +131,15 @@ export function joinAsAgent(room: Room, agent: AgentCaller, options: AgentInRoom
   stopOutdatedCheck(awareness);
   let presence: Record<string, unknown> | null = null;
   let editing: AgentEditing[] = [];
+  let fields: Record<string, unknown> = {};
   const publish = () => {
-    awareness.setLocalState({ [AGENT_CLAIM]: agent.id, presence, editing });
+    awareness.setLocalState({
+      ...fields,
+      [AGENT_CLAIM]: agent.id,
+      agent_identity: { id: agent.id, name: agent.name },
+      presence,
+      editing,
+    });
   };
   const forward = ({ added, updated, removed }: { added: number[]; updated: number[]; removed: number[] }) => {
     const clients = [...added, ...updated, ...removed].filter((client) => client === doc.clientID);
@@ -125,7 +150,9 @@ export function joinAsAgent(room: Room, agent: AgentCaller, options: AgentInRoom
 
   const identities = locals.get(main) ?? new Map<number, Identity>();
   locals.set(main, identities);
-  const me = room.identity(main.clientID);
+  const me = room.identity
+    ? room.identity(main.clientID)
+    : identityOf(room.awareness.getStates().get(main.clientID));
   identities.set(doc.clientID, {
     user_id: me?.user_id ?? "",
     name: agent.name,
@@ -161,6 +188,11 @@ export function joinAsAgent(room: Room, agent: AgentCaller, options: AgentInRoom
       presence = next;
       publish();
     },
+    setFields(next) {
+      if (destroyed) return;
+      fields = next ? { ...next } : {};
+      publish();
+    },
     get editing() {
       return editing.map((edit) => ({ ...edit }));
     },
@@ -185,6 +217,6 @@ export function joinAsAgent(room: Room, agent: AgentCaller, options: AgentInRoom
   return handle;
 }
 
-export function agentsIn(room: Room): AgentInRoom[] {
+export function agentsIn(room: AgentHost): AgentInRoom[] {
   return [...(joined.get(room)?.values() ?? [])];
 }

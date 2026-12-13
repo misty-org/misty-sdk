@@ -75,7 +75,7 @@ describe("misty-sdk check", () => {
     expect(result).toMatchObject({ code: 0, out: `${path} is ready.\n` });
   });
 
-  it("reads a registry entry that wraps its manifest", async () => {
+  it("reads an entry that wraps its manifest", async () => {
     const { id, name, ...inner } = app;
     const path = await manifest("wrapped.json", { id, name, manifest: inner });
     expect(await check(["check", path])).toMatchObject({ code: 0 });

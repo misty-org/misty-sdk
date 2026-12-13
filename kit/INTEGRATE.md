@@ -31,7 +31,7 @@ Write these down as short notes before you write any code.
 - **Page tools**, if you can change the app (it is the maker's repository and they asked for this, or you will
   send the change upstream): register tools in the app's own code with `registerTool` from `@misty/sdk`, or with
   `document.modelContext.registerTool` directly.
-- **A registry integration**, if you can't: one script for the registry at `apps/<id>/integration.ts` in `misty-registry`, written
+- **An integration**, if you can't: one script written
   with `defineIntegration` over the scripting interface you found, loaded into the maker's unchanged build.
 - If the release exposes no interface at all, stop and report what the app already has that a small build patch
   could put on the page. Never change how the app looks or behaves for the person.
@@ -62,14 +62,12 @@ Write these down as short notes before you write any code.
 - An integration: `defineIntegration({ ready, tools })`. `ready` waits for the app's interface with
   `whenGlobal(name, test)` or an event the app sends: never a timer and never polling. Each tool's
   `execute(input, call)` starts with `await call.act(where, doing)`, then does the work through the app's own
-  interface, and honors `call.signal`. The integration imports `@misty/sdk` like any module; the registry bundles it.
-- Write no code comments. Follow the style of the code around you (for an integration, the registry's
-  `apps/cyberchef/integration.ts`).
+  interface, and honors `call.signal`. The integration imports `@misty/sdk` like any module.
+- Write no code comments. Follow the style of the code around you (for an integration, the integrations already beside it).
 
 ## 5. Write the entry
 
-Write `misty-app.json` at the top of the app's repository (page tools) or `apps/<id>.json` in `misty-registry`
-(an integration), in the shape the guide shows and the registry's README describes:
+Write `misty-app.json` at the top of the app's repository (page tools) (an integration's too), in the shape the guide shows:
 
 1. `id` (lowercase letters, digits and dashes), `name`, `description`, `maker`, `upstream`, `web_asset`, `icon`.
 2. `manifest`: `name`, `logo`, `entry`, `category`, `opens`, `permissions`, the page policy the app needs (`inline_scripts`,
@@ -87,7 +85,7 @@ Run, from the folder holding the file:
 npx misty-sdk check misty-app.json
 ```
 
-(or `npx misty-sdk check apps/<id>.json` in `misty-registry`). It runs `manifestProblems` and checks each tool's
+It runs `manifestProblems` and checks each tool's
 schemas, annotations and phrase, and the brief. Fix every problem it lists and run it again until it
 says the file is ready.
 

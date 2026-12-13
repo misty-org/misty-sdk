@@ -23,5 +23,3 @@ replace.
 `beepboxTimeline(song)` reads a BeepBox song's JSON as a timeline in bars: each channel a track with its instruments,
 each bar that plays a pattern a clip, and the song's tempo, key and scale.
 
-In the registry: BeepBox (`timeline_read` and `timeline_write` over its song model), FilmCraft, EffectCraft,
-SoundCraft.
