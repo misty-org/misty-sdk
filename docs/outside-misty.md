@@ -112,3 +112,22 @@ Misty's window uses the same pieces the SDK runs outside it, so there is one imp
 - `createRoomBridge({ identity, source, files })` is the host's side of the app protocol's rooms: the calls and the
   `room` topic, over `source` (a room client for each plain room) and `files`, a `FileRoomOpener` that opens an
   artifact's room and runs its file side.
+
+## Read agent run status
+
+For a signed-in integration with direct Space API access, use `createDirectSpaceClients` from `@misty/sdk`. Provide your session's token callback and per-request proof headers. The SDK passes the HTTP method and absolute URL to the headers callback separately for each request.
+
+```ts
+const { agents } = createDirectSpaceClients({
+  server, spaceId, token: getAccessToken,
+  headers: ({ method, url }) => signRequest(method, url),
+});
+const page = await agents!.runPage(conversationId, threadId, { limit: 20 });
+```
+
+`getAccessToken` and `signRequest` are callbacks supplied by your integration. Use the same authenticated session for both. Reading status grants no ability to answer a request.
+
+- `page.turns` contains the authorized responses, newest first. Each includes its current state and visible response or failure text. A delivered answer means the host received the decision. Check the turn state for completion.
+- Only the initiator receives private decision receipts. A receipt can include a deadline in `expiresAtMs` and a delivered outcome. Refresh after the deadline. For `unknown_outcome`, inspect the thread before retrying a side effect.
+- `page.queue` describes current queued and refused messages. It omits prompt bodies. A target with `hostOnly` requires the background host on that computer.
+- Pass `page.nextBefore` as `before` for the next page until it is null. A page with no agent replies can still have a cursor because comments count toward the page size.

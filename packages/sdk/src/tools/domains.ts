@@ -51,8 +51,6 @@ export interface OrchestratorRunHost {
   }): Promise<unknown>;
   runStatus(input: { spaceId: string; channelId: string; threadId: string }): Promise<unknown>;
   runRead(input: { spaceId: string; channelId: string; threadId: string; limit?: number }): Promise<unknown>;
-  listMemories?(input: { spaceId: string }): Promise<unknown>;
-  saveMemory?(input: { spaceId: string; title: string; content: string; category?: string }): Promise<unknown>;
 }
 
 export interface MistyToolContext extends BaseToolContext {
@@ -1082,47 +1080,6 @@ export function createMistyDomains(): DomainSpec<MistyToolContext>[] {
             categoryId: optStr(input, "categoryId"),
           });
           return jsonResult({ channel, agent, agentId, engine });
-        },
-      },
-      {
-        name: "memory_list",
-        summary: "List the Space memories Hub keeps.",
-        readOnly: true,
-        inputSchema: { type: "object", properties: {} },
-        execute: async (_input, ctx) => {
-          const host = ctx.orchestrator;
-          if (!host?.listMemories) return textResult("Only Hub reads Space memories.", true);
-          return jsonResult(await host.listMemories({ spaceId: ctx.spaceId }));
-        },
-      },
-      {
-        name: "memory_save",
-        summary: "Save a durable Space memory that Hub reads in every later run.",
-        signature: "(title, content, category?)",
-        safety: "write",
-        inputSchema: {
-          type: "object",
-          properties: {
-            title: { type: "string", description: "Short memory title." },
-            content: { type: "string", description: "The fact, preference, or decision to remember." },
-            category: { type: "string", enum: ["general", "preference", "decision", "fact", "goal"] },
-          },
-          required: ["title", "content"],
-        },
-        execute: async (input, ctx) => {
-          const host = ctx.orchestrator;
-          if (!host?.saveMemory) return textResult("Only Hub saves Space memories.", true);
-          const title = str(input, "title");
-          const content = str(input, "content");
-          if (!title || !content) return textResult("A memory needs a title and content.", true);
-          return jsonResult(
-            await host.saveMemory({
-              spaceId: ctx.spaceId,
-              title,
-              content,
-              category: optStr(input, "category"),
-            }),
-          );
         },
       },
       {

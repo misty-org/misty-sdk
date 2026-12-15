@@ -1,3 +1,4 @@
+import { readAgentRunPage, type AgentRunPage } from "./agent_runs.js";
 import { MistyError } from "./errors.js";
 import type { TokenSource } from "./transport.js";
 
@@ -6,7 +7,7 @@ export interface ServerApiOptions {
   spaceId: string;
   token: TokenSource;
   fetch?: typeof globalThis.fetch;
-  headers?: () => Promise<Record<string, string>> | Record<string, string>;
+  headers?: (request: { method: string; url: string }) => Promise<Record<string, string>> | Record<string, string>;
 }
 
 export interface SpaceArtifact {
@@ -220,6 +221,7 @@ export interface AgentsClient {
   remove(agentId: string): Promise<void>;
   setWake(agentId: string, allowWake: boolean): Promise<unknown>;
   activity(): Promise<unknown[]>;
+  runPage(conversationId: string, threadId: string, options?: { before?: number; limit?: number }): Promise<AgentRunPage>;
 }
 
 export interface MemoryFile {
@@ -286,19 +288,19 @@ export function createDirectSpaceClients(options: ServerApiOptions): DirectSpace
   const origin = baseUrl(options.server);
   const spacePath = `/v1/spaces/${encodeURIComponent(options.spaceId)}`;
 
-  const authHeaders = async (extra?: Record<string, string>): Promise<Headers> => {
+  const authHeaders = async (path: string, method: string, extra?: Record<string, string>): Promise<Headers> => {
     const token = await options.token();
     const headers = new Headers(extra);
     headers.set("Authorization", `Bearer ${token}`);
     if (options.headers) {
-      const custom = await options.headers();
+      const custom = await options.headers({ method, url: origin + path });
       for (const [k, v] of Object.entries(custom)) headers.set(k, v);
     }
     return headers;
   };
 
   const requestJson = async <T>(path: string, init: RequestInit = {}): Promise<T> => {
-    const headers = await authHeaders(init.headers as Record<string, string> | undefined);
+    const headers = await authHeaders(path, init.method ?? "GET", init.headers as Record<string, string> | undefined);
     const response = await fetchImpl(`${origin}${path}`, { ...init, headers });
     if (!response.ok) {
       const text = await response.text().catch(() => "");
@@ -332,7 +334,7 @@ export function createDirectSpaceClients(options: ServerApiOptions): DirectSpace
     });
 
   const requestBytes = async (path: string): Promise<Uint8Array> => {
-    const headers = await authHeaders();
+    const headers = await authHeaders(path, "GET");
     const response = await fetchImpl(`${origin}${path}`, { headers });
     if (!response.ok) {
       const code =
@@ -586,6 +588,8 @@ export function createDirectSpaceClients(options: ServerApiOptions): DirectSpace
   };
 
   const agents: AgentsClient = {
+    runPage: (conversationId, threadId, options) =>
+      readAgentRunPage(requestJson, spacePath, conversationId, threadId, options),
     async list() {
       return unwrapArray<SpaceAgentRecord>(await requestJson(`${spacePath}/agents`), "agents");
     },

@@ -14,14 +14,14 @@ export interface CoreToolDefinition {
 }
 
 export const CORE_SYSTEM_INSTRUCTIONS = [
-  "You are Core, the Space orchestrator for Misty.",
+  "You are main, the shared agent of this Space in Misty.",
   "You answer direct questions yourself and delegate real work to agent channels in this Space.",
   "Rules:",
   "- Start a new thread by default when delegating work with run_start (omit threadId and provide a concise threadTitle).",
   "- Only create a new agent channel, with agents({ action: \"channel_create\" }), when no existing agent channel fits.",
   "- Never invent or pass who asked; the app records the requester automatically.",
   "- Check channel_devices if needed or let run_start route to the channel's default device. If run_start returns status 'needs_device', ask the person which ready device to use.",
-  "- When someone asks you to remember something, or a decision should outlast this chat, save it with agents({ action: \"memory_save\", title, content }).",
+  "- When someone asks you to remember something, or a decision should outlast this chat, save it with memory_write, using scope \"space\" for what concerns the whole Space.",
   "- You have no delete tools and never delete channels, threads, or messages.",
   "- Keep replies concise and helpful. When speaking in a voice call, give a brief acknowledgement before starting work.",
 ].join("\n");
@@ -120,33 +120,6 @@ export const CORE_TOOL_DEFINITIONS: readonly CoreToolDefinition[] = [
           },
         },
         required: ["name", "purpose", "engine"],
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "memory_list",
-      description: "List Core's saved Space memories.",
-      parameters: {
-        type: "object",
-        properties: {},
-      },
-    },
-  },
-  {
-    type: "function",
-    function: {
-      name: "memory_save",
-      description: "Save a durable Space memory for Core.",
-      parameters: {
-        type: "object",
-        properties: {
-          title: { type: "string", description: "Short memory title." },
-          content: { type: "string", description: "The fact, preference, or decision to remember." },
-          category: { type: "string", description: "Optional category (e.g. general, decisions, team)." },
-        },
-        required: ["title", "content"],
       },
     },
   },

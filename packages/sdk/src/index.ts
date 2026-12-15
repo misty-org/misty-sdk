@@ -111,6 +111,10 @@ export { freeFileName, openDocument } from "./document.js";
 export type { DocumentOptions, OpenedDocument } from "./document.js";
 export { colorsOf, peersOf, trustIdentity } from "./identity.js";
 export type { Peer } from "./identity.js";
+export { agentRunFromMessage } from "./agent_runs.js";
+export type {
+  AgentDecisionOutcome, AgentDecisionState, AgentRequestKind, AgentRequestState, AgentRun, AgentRunPage, AgentRunQueueEntry,
+} from "./agent_runs.js";
 export { createDirectSpaceClients } from "./api_client.js";
 export type {
   AgentsClient,

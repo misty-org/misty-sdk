@@ -144,25 +144,4 @@ describe("Misty domain router", () => {
     expect(page3.truncated).toBe(false);
     expect(page3.nextOffset).toBeUndefined();
   });
-
-  it("saves Space memories only through the orchestrator", async () => {
-    const router = createMistyToolRouter();
-    const input = { action: "memory_save", title: "Voice", content: "Ana prefers short answers" };
-    const other = await router.call("agents", input, { spaceId: "sp_1", agent: null });
-    expect(other.isError).toBe(true);
-
-    const saveMemory = vi.fn(async () => ({ id: "memory_1" }));
-    const saved = await router.call("agents", input, {
-      spaceId: "sp_1",
-      agent: null,
-      orchestrator: { startRun: vi.fn(), runStatus: vi.fn(), runRead: vi.fn(), saveMemory },
-    });
-    expect(saved.isError).toBeUndefined();
-    expect(saveMemory).toHaveBeenCalledWith({
-      spaceId: "sp_1",
-      title: "Voice",
-      content: "Ana prefers short answers",
-      category: undefined,
-    });
-  });
 });
