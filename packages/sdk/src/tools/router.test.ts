@@ -3,7 +3,7 @@ import { createMistyToolRouter, type MistyToolContext } from "./domains.js";
 import { paginate, textResult } from "./router.js";
 
 describe("Misty domain router", () => {
-  it("exposes 11 unprefixed top-level tools (help + 10 SDK domains) and supports progressive help discovery", async () => {
+  it("exposes 21 unprefixed top-level tools (help + 20 domains) and supports progressive help discovery", async () => {
     const router = createMistyToolRouter();
     const names = router.tools().map((t) => t.name);
     expect(names).toEqual([
@@ -19,6 +19,15 @@ describe("Misty domain router", () => {
       "agents",
       "memory",
       "app",
+      "files",
+      "apps",
+      "integrations",
+      "worktree",
+      "preview",
+      "device",
+      "theme",
+      "forge",
+      "orchestration",
     ]);
 
     const ctx: MistyToolContext = { spaceId: "sp_1", agent: { id: "ag_1", name: "Claude" } };
@@ -55,6 +64,49 @@ describe("Misty domain router", () => {
     expect(router.safetyOf("spaces", "role_manage")).toBe("admin");
     expect(router.safetyOf("docs", "insert")).toBe("write");
     expect(router.safetyOf("library", "delete")).toBe("destructive");
+    expect(router.safetyOf("files", "trash")).toBe("destructive");
+    expect(router.safetyOf("files", "grep")).toBe("read");
+    expect(router.safetyOf("worktree", "settle")).toBe("admin");
+    expect(router.safetyOf("forge", "pr_merge")).toBe("destructive");
+    expect(router.safetyOf("orchestration", "reset")).toBe("destructive");
+    expect(router.safetyOf("orchestration", "worker-show")).toBe("read");
+    expect(router.safetyOf("theme", "get")).toBe("read");
+    expect(router.safetyOf("preview", "logs")).toBe("read");
+    expect(router.safetyOf("device", "screenshot")).toBe("read");
+  });
+
+  it("exposes all 87 native domain actions with readOnlyOnly filtering and host dispatch", async () => {
+    const router = createMistyToolRouter();
+    const nativeNames = [
+      "files",
+      "apps",
+      "integrations",
+      "worktree",
+      "preview",
+      "device",
+      "theme",
+      "forge",
+      "orchestration",
+    ];
+    const nativeActionCount = router.domains
+      .filter((d) => nativeNames.includes(d.name))
+      .reduce((sum, d) => sum + d.actions.length, 0);
+    expect(nativeActionCount).toBe(87);
+
+    const readOnlyTools = router.tools({ readOnlyOnly: true });
+    const forgeReadOnly = readOnlyTools.find((t) => t.name === "forge");
+    const forgeActions =
+      (forgeReadOnly?.inputSchema.properties as Record<string, { enum?: string[] }>)?.action?.enum ?? [];
+    expect(forgeActions).toEqual(["issue_list", "issue_get", "pr_list", "pr_get"]);
+
+    const handler = vi.fn(async () => textResult("dark"));
+    const res = await router.call("theme", { action: "get" }, {
+      spaceId: "sp_1",
+      agent: null,
+      native: { theme: handler },
+    });
+    expect(res.content[0]?.text).toBe("dark");
+    expect(handler).toHaveBeenCalledOnce();
   });
 
   it("self-corrects when required parameters are missing or have wrong types", async () => {

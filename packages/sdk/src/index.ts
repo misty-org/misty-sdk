@@ -150,7 +150,14 @@ export type {
   PaginatedResult,
   ToolsListOptions,
 } from "./tools/router.js";
-export { createMistyDomains, createMistyToolRouter } from "./tools/domains.js";
+export {
+  createMistyDomains,
+  createMistyToolRouter,
+  createNativeDomains,
+  NATIVE_DOMAIN_NAMES,
+  type NativeDomainHandler,
+  type NativeDomainName,
+} from "./tools/domains.js";
 export type { AppControlHost, EditorDomainName, EditorHandler, MistyToolContext, OrchestratorRunHost } from "./tools/domains.js";
 export { CORE_SYSTEM_INSTRUCTIONS, CORE_TOOL_DEFINITIONS } from "./tools/core_tools.js";
 export type { CoreToolDefinition, CoreToolName, CoreToolParameterSchema } from "./tools/core_tools.js";

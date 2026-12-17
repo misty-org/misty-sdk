@@ -11,6 +11,14 @@ import {
   type DomainRouter,
   type DomainSpec,
 } from "./router.js";
+import {
+  createNativeDomains,
+  NATIVE_DOMAIN_NAMES,
+  type NativeDomainHandler,
+  type NativeDomainName,
+} from "./native_domains.js";
+
+export { createNativeDomains, NATIVE_DOMAIN_NAMES, type NativeDomainHandler, type NativeDomainName };
 
 export type EditorDomainName = "docs" | "sheets" | "slides" | "canvas" | "whiteboard";
 
@@ -58,6 +66,7 @@ export interface MistyToolContext extends BaseToolContext {
   draftMessage?: (channelId: string, body: string) => Promise<void>;
   clients?: DirectSpaceClients;
   editors?: Partial<Record<EditorDomainName, EditorHandler>>;
+  native?: Partial<Record<NativeDomainName, NativeDomainHandler>>;
   app?: AppControlHost;
   orchestrator?: OrchestratorRunHost;
   readLocalFile?: (path: string) => Promise<Uint8Array>;
@@ -1493,7 +1502,20 @@ export function createMistyDomains(): DomainSpec<MistyToolContext>[] {
     }),
   };
 
-  return [docs, sheets, slides, canvas, whiteboard, spaces, library, projects, agents, memory, app];
+  return [
+    docs,
+    sheets,
+    slides,
+    canvas,
+    whiteboard,
+    spaces,
+    library,
+    projects,
+    agents,
+    memory,
+    app,
+    ...createNativeDomains(),
+  ];
 }
 
 export function createMistyToolRouter(): DomainRouter<MistyToolContext> {
