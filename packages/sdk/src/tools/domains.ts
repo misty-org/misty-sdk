@@ -54,6 +54,8 @@ export interface OrchestratorRunHost {
 }
 
 export interface MistyToolContext extends BaseToolContext {
+  /** Host-only. Stage a private suggestion for a human to review and send in Team. */
+  draftMessage?: (channelId: string, body: string) => Promise<void>;
   clients?: DirectSpaceClients;
   editors?: Partial<Record<EditorDomainName, EditorHandler>>;
   app?: AppControlHost;
@@ -280,10 +282,10 @@ export function createMistyDomains(): DomainSpec<MistyToolContext>[] {
       editorAction("whiteboard", "list", "List Whiteboard artifacts in this Space.", paginationProps, [], { readOnly: true }),
       editorAction("whiteboard", "create", "Create a new .excalidraw whiteboard in the Library.", { name: { type: "string" }, projectId: { type: "string" } }, ["name"], { signature: "(name)" }),
       editorAction("whiteboard", "read", "Read live elements from a whiteboard.", { board: docProp }, ["board"], { readOnly: true, signature: "(board)" }),
-      editorAction("whiteboard", "add", "Add Excalidraw element skeletons live.", { board: docProp, elements: { type: "array" } }, ["board", "elements"], { signature: "(board, elements)" }),
+      editorAction("whiteboard", "add", "Add Excalidraw element skeletons live.", { board: docProp, elements: { type: "array", minItems: 1, items: { type: "object" } } }, ["board", "elements"], { signature: "(board, elements)" }),
       editorAction("whiteboard", "add_mermaid", "Convert a Mermaid diagram into editable whiteboard elements live.", { board: docProp, mermaid: { type: "string" } }, ["board", "mermaid"], { signature: "(board, mermaid)" }),
       editorAction("whiteboard", "update", "Update element properties live.", { board: docProp, id: { type: "string" }, patch: { type: "object" } }, ["board", "id", "patch"]),
-      editorAction("whiteboard", "remove", "Remove elements by ID live.", { board: docProp, ids: { type: "array" } }, ["board", "ids"], { safety: "destructive" }),
+      editorAction("whiteboard", "remove", "Remove elements by ID live.", { board: docProp, ids: { type: "array", items: { type: "string" } } }, ["board", "ids"], { safety: "destructive" }),
       editorAction("whiteboard", "clear", "Clear all elements on a whiteboard.", { board: docProp }, ["board"], { safety: "destructive" }),
       editorAction("whiteboard", "undo", "Undo this agent's last edit on the whiteboard.", { board: docProp }, ["board"]),
       editorAction("whiteboard", "redo", "Redo this agent's last undone edit on the whiteboard.", { board: docProp }, ["board"]),
@@ -407,11 +409,20 @@ export function createMistyDomains(): DomainSpec<MistyToolContext>[] {
       },
       {
         name: "message_send",
-        summary: "Send a message to a Space channel.",
+        summary: "Prepare a private message draft. A person must review and send it in Team.",
         signature: "(channelId, body)",
         safety: "admin",
         inputSchema: { type: "object", properties: { channelId: { type: "string" }, body: { type: "string" } }, required: ["channelId", "body"] },
-        execute: async (input, ctx) => jsonResult(await requireClients(ctx).spaces.sendMessage(str(input, "channelId"), str(input, "body"))),
+        execute: async (input, ctx) => {
+          const channelId = str(input, "channelId");
+          const body = typeof input.body === "string" ? input.body : "";
+          if (!ctx.draftMessage) return textResult("Open this Space in Misty to review a draft. No message was sent.", true);
+          if (!channelId || !body.trim() || body.length > 3000) {
+            return textResult("Provide a channel and a nonempty message up to 3000 characters.", true);
+          }
+          await ctx.draftMessage(channelId, body);
+          return jsonResult({ status: "draft", sent: false, reviewRequired: true });
+        },
       },
       {
         name: "message_edit",
@@ -1361,98 +1372,125 @@ export function createMistyDomains(): DomainSpec<MistyToolContext>[] {
     ],
   };
 
+  const channelFiles: DomainAction<MistyToolContext>[] = [
+    {
+      name: "list",
+      summary: "List all Space and teammate .md memory files visible in this channel.",
+      readOnly: true,
+      inputSchema: { type: "object", properties: { channelId: { type: "string" } }, required: ["channelId"] },
+      execute: async (input, ctx) => {
+        const client = requireClients(ctx).memory;
+        if (!client) return textResult("Memory API client is not configured.", true);
+        const channelId = str(input, "channelId");
+        return jsonResult(await client.list(channelId));
+      },
+    },
+    {
+      name: "read",
+      summary: "Read a Markdown file by name and optional owner. Use scope 'space' to read the top-level file.",
+      readOnly: true,
+      inputSchema: {
+        type: "object",
+        properties: {
+          channelId: { type: "string" },
+          owner: { type: "string" },
+          scope: { type: "string", enum: ["user", "space"] },
+          name: { type: "string" },
+        },
+        required: ["channelId", "name"],
+      },
+      execute: async (input, ctx) => {
+        const client = requireClients(ctx).memory;
+        if (!client) return textResult("Memory API client is not configured.", true);
+        const owner = (optStr(input, "owner") ?? "").toLowerCase();
+        const name = str(input, "name");
+        const files = await client.list(str(input, "channelId"));
+        const found = files.find((f) => {
+          if (f.name.toLowerCase() !== name.toLowerCase()) return false;
+          if (input.scope === "space") return f.owner_handle === "";
+          if (input.scope === "user" && !f.owner_handle) return false;
+          return !owner || f.owner_handle.toLowerCase() === owner;
+        });
+        if (!found) return textResult(`Memory file "${name}" not found.`, true);
+        return jsonResult(found);
+      },
+    },
+    {
+      name: "write",
+      summary: "Create or update a Markdown memory file in a user folder (or top-level Space memory with scope: 'space').",
+      inputSchema: {
+        type: "object",
+        properties: {
+          channelId: { type: "string" },
+          name: { type: "string" },
+          content: { type: "string" },
+          scope: { type: "string", enum: ["user", "space"] },
+          owner: { type: "string" },
+          expectedVersion: { type: "number" },
+        },
+        required: ["channelId", "name", "content"],
+      },
+      execute: async (input, ctx) => {
+        const client = requireClients(ctx).memory;
+        if (!client) return textResult("Memory API client is not configured.", true);
+        const isSpace = input.scope === "space";
+        const ownerHandle = isSpace ? "" : (optStr(input, "owner") ?? "member").toLowerCase();
+        const saved = await client.put(str(input, "channelId"), {
+          ownerHandle,
+          name: str(input, "name"),
+          content: String(input.content ?? ""),
+          agentName: ctx.agent?.name ?? "",
+          ...(typeof input.expectedVersion === "number" ? { expectedVersion: input.expectedVersion } : {}),
+        });
+        return jsonResult(saved);
+      },
+    },
+    {
+      name: "delete",
+      summary: "Delete a Markdown file. Set owner for a user folder. Omitting owner targets the top-level Space file.",
+      safety: "destructive",
+      inputSchema: {
+        type: "object",
+        properties: {
+          channelId: { type: "string" },
+          owner: { type: "string" },
+          scope: { type: "string", enum: ["user", "space"] },
+          name: { type: "string" },
+        },
+        required: ["channelId", "name"],
+      },
+      execute: async (input, ctx) => {
+        const client = requireClients(ctx).memory;
+        if (!client) return textResult("Memory API client is not configured.", true);
+        await client.remove(str(input, "channelId"), (optStr(input, "owner") ?? "").toLowerCase(), str(input, "name"));
+        return textResult("Deleted memory file.");
+      },
+    },
+  ];
+
+  // The desktop memory domain also manages run topics. Keep SDK callers using
+  // the original file verbs working while making channel intent explicit there.
   const memory: DomainSpec<MistyToolContext> = {
     name: "memory",
-    description: "Channel and Space Markdown memory files (top-level Space .md files + per-user folders).",
-    actions: [
-      {
-        name: "list",
-        summary: "List all Space and teammate .md memory files visible in this channel.",
-        readOnly: true,
-        inputSchema: { type: "object", properties: { channelId: { type: "string" } } },
-        execute: async (input, ctx) => {
-          const client = requireClients(ctx).memory;
-          if (!client) return textResult("Memory API client is not configured.", true);
-          const channelId = str(input, "channelId");
-          if (!channelId) return textResult("Provide a channelId to list channel memory.", true);
-          return jsonResult(await client.list(channelId));
-        },
-      },
-      {
-        name: "read",
-        summary: "Read one .md memory file by name (and optional owner folder).",
-        readOnly: true,
-        inputSchema: {
-          type: "object",
-          properties: {
-            channelId: { type: "string" },
-            owner: { type: "string" },
-            name: { type: "string" },
-          },
-          required: ["channelId", "name"],
-        },
-        execute: async (input, ctx) => {
-          const client = requireClients(ctx).memory;
-          if (!client) return textResult("Memory API client is not configured.", true);
-          const owner = (optStr(input, "owner") ?? "").toLowerCase();
-          const name = str(input, "name");
-          const files = await client.list(str(input, "channelId"));
-          const found = files.find((f) => f.name.toLowerCase() === name.toLowerCase() && (owner === "" || f.owner_handle === owner));
-          if (!found) return textResult(`Memory file "${name}" not found.`, true);
-          return jsonResult(found);
-        },
-      },
-      {
-        name: "write",
-        summary: "Create or update a Markdown memory file in a user folder (or top-level Space memory with scope: 'space').",
-        inputSchema: {
-          type: "object",
-          properties: {
-            channelId: { type: "string" },
-            name: { type: "string" },
-            content: { type: "string" },
-            scope: { type: "string", enum: ["user", "space"] },
-            owner: { type: "string" },
-            expectedVersion: { type: "number" },
-          },
-          required: ["channelId", "name", "content"],
-        },
-        execute: async (input, ctx) => {
-          const client = requireClients(ctx).memory;
-          if (!client) return textResult("Memory API client is not configured.", true);
-          const isSpace = input.scope === "space";
-          const ownerHandle = isSpace ? "" : (optStr(input, "owner") ?? "member").toLowerCase();
-          const saved = await client.put(str(input, "channelId"), {
-            ownerHandle,
-            name: str(input, "name"),
-            content: String(input.content ?? ""),
-            agentName: ctx.agent?.name ?? "",
-            ...(typeof input.expectedVersion === "number" ? { expectedVersion: input.expectedVersion } : {}),
-          });
-          return jsonResult(saved);
-        },
-      },
-      {
-        name: "delete",
-        summary: "Delete a Markdown memory file.",
-        safety: "destructive",
-        inputSchema: {
-          type: "object",
-          properties: {
-            channelId: { type: "string" },
-            owner: { type: "string" },
-            name: { type: "string" },
-          },
-          required: ["channelId", "name"],
-        },
-        execute: async (input, ctx) => {
-          const client = requireClients(ctx).memory;
-          if (!client) return textResult("Memory API client is not configured.", true);
-          await client.remove(str(input, "channelId"), (optStr(input, "owner") ?? "").toLowerCase(), str(input, "name"));
-          return textResult("Deleted memory file.");
-        },
-      },
-    ],
+    description: "Use channel_* and a channelId for Markdown files in a Space or a teammate folder.",
+    actions: channelFiles.flatMap((file) => {
+      const execute: DomainAction<MistyToolContext>["execute"] = async (input, ctx) => {
+        const channelId = str(input, "channelId");
+        if (!channelId || channelId === "." || channelId === ".." || /[\\/]/.test(channelId)) {
+          return textResult("Provide a channelId for channel memory.", true);
+        }
+        if (["topic", "title", "body", "hook", "tags", "find", "replace"].some((key) => key in input) || input.scope === "agent") {
+          return textResult("Channel files cannot include agent topic fields.", true);
+        }
+        if (file.name !== "list" && !str(input, "name")) return textResult("Provide a Markdown file name.", true);
+        if (input.scope === "space" && optStr(input, "owner")) return textResult("Space files have no owner folder.", true);
+        if (file.name === "delete" && input.scope === "user" && !optStr(input, "owner")) {
+          return textResult("Provide the owner folder when deleting a user file.", true);
+        }
+        return file.execute(input, ctx);
+      };
+      return [{ ...file, name: `channel_${file.name}`, execute }, { ...file, execute }];
+    }),
   };
 
   return [docs, sheets, slides, canvas, whiteboard, spaces, library, projects, agents, memory, app];

@@ -138,6 +138,7 @@ export type {
 } from "./api_client.js";
 export { openOtRoom } from "./ot_room.js";
 export type { OtEnvelope, OtPeer, OtRoomClient, OtRoomOptions, OtTransform } from "./ot_room.js";
+export { decodeToolInput } from "./tools/structured_input.js";
 export { actionSafetyOf, createDomainRouter, jsonResult, paginate, textResult } from "./tools/router.js";
 export type {
   ActionSafety,

@@ -2,13 +2,16 @@ import { readAgentRunPage, type AgentRunPage } from "./agent_runs.js";
 import { MistyError } from "./errors.js";
 import type { TokenSource } from "./transport.js";
 
-export interface ServerApiOptions {
+export type ServerApiOptions = {
+  /** Server root or versioned API base, including any reverse proxy prefix. */
   server: string;
   spaceId: string;
-  token: TokenSource;
-  fetch?: typeof globalThis.fetch;
   headers?: (request: { method: string; url: string }) => Promise<Record<string, string>> | Record<string, string>;
-}
+} & (
+  | { token: TokenSource; fetch?: typeof globalThis.fetch }
+  // The desktop app signs requests with its existing account session.
+  | { token?: never; fetch: typeof globalThis.fetch }
+);
 
 export interface SpaceArtifact {
   id: string;
@@ -263,7 +266,8 @@ export interface DirectSpaceClients {
 }
 
 function baseUrl(server: string): string {
-  return server.replace(/\/+$/, "");
+  // All direct routes already start with /v1, including the URL signed by the device.
+  return server.replace(/\/+$/, "").replace(/\/v1$/i, "");
 }
 
 function toArrayBuffer(bytes: Uint8Array): ArrayBuffer {
@@ -289,9 +293,8 @@ export function createDirectSpaceClients(options: ServerApiOptions): DirectSpace
   const spacePath = `/v1/spaces/${encodeURIComponent(options.spaceId)}`;
 
   const authHeaders = async (path: string, method: string, extra?: Record<string, string>): Promise<Headers> => {
-    const token = await options.token();
     const headers = new Headers(extra);
-    headers.set("Authorization", `Bearer ${token}`);
+    if (options.token) headers.set("Authorization", `Bearer ${await options.token()}`);
     if (options.headers) {
       const custom = await options.headers({ method, url: origin + path });
       for (const [k, v] of Object.entries(custom)) headers.set(k, v);
@@ -395,7 +398,12 @@ export function createDirectSpaceClients(options: ServerApiOptions): DirectSpace
     async list() {
       return unwrapArray<SpaceProject>(await requestJson(`${spacePath}/projects`), "projects");
     },
-    get: (projectId) => requestJson<SpaceProject>(`${spacePath}/projects/${encodeURIComponent(projectId)}`),
+    async get(projectId) {
+      // The server exposes project reads through the Space collection.
+      const project = (await projects.list()).find((item) => item.id === projectId);
+      if (!project) throw new MistyError("not_found", "Project not found.");
+      return project;
+    },
     create: (input) => sendJson<SpaceProject>(`${spacePath}/projects`, "POST", input),
     update: (projectId, input) => sendJson<SpaceProject>(`${spacePath}/projects/${encodeURIComponent(projectId)}`, "PATCH", input),
     remove: (projectId) => requestJson<void>(`${spacePath}/projects/${encodeURIComponent(projectId)}`, { method: "DELETE" }),

@@ -1,3 +1,4 @@
+import { decodeToolInput } from "./structured_input.js";
 import type { JsonSchema, ToolResult } from "../standard.js";
 import type { AgentCaller } from "../types.js";
 
@@ -125,11 +126,38 @@ function validateInput(schema: JsonSchema, input: Record<string, unknown>): stri
       issues.push(`field "${key}" expected ${label}, got ${val === null ? "null" : Array.isArray(val) ? "array" : typeof val}`);
       continue;
     }
+    if (Array.isArray(val)) {
+      const items = propSchema.items as JsonSchema | undefined;
+      if (typeof propSchema.minItems === "number" && val.length < propSchema.minItems) {
+        issues.push(`field "${key}" requires at least ${propSchema.minItems} item(s)`);
+      }
+      if (typeof items?.type === "string") {
+        const type = items.type;
+        const index = val.findIndex((item) => !matchesSchemaType(item, type));
+        if (index !== -1) issues.push(`field "${key}[${index}]" expected ${type}`);
+      }
+    }
     if (Array.isArray(propSchema?.enum) && !propSchema.enum.includes(val)) {
       issues.push(`field "${key}" must be one of [${propSchema.enum.join(", ")}]`);
     }
   }
   return issues;
+}
+
+// Only advertise structured fields shared unambiguously across the selected actions.
+// Required keys and constraints still belong to the individual action schema.
+function structuredProperties<TCtx>(actions: readonly DomainAction<TCtx>[]): JsonSchema {
+  const fields = new Map<string, JsonSchema | null>();
+  for (const action of actions) {
+    for (const [key, schema] of Object.entries((action.inputSchema.properties ?? {}) as Record<string, JsonSchema>)) {
+      const previous = fields.get(key);
+      if (schema?.type !== "array" && schema?.type !== "object") fields.set(key, null);
+      else if (previous === undefined) fields.set(key, schema);
+      else if (previous?.type !== schema.type) fields.set(key, null);
+      else if (previous !== schema) fields.set(key, { type: schema.type });
+    }
+  }
+  return Object.fromEntries([...fields].filter(([, schema]) => schema !== null));
 }
 
 function formatActionSummary<TCtx>(action: DomainAction<TCtx>): string {
@@ -190,6 +218,7 @@ export function createDomainRouter<TCtx = BaseToolContext>(domains: readonly Dom
         inputSchema: {
           type: "object",
           properties: {
+            ...structuredProperties(actions),
             action: {
               type: "string",
               enum: actions.map((a) => a.name),
@@ -281,7 +310,13 @@ export function createDomainRouter<TCtx = BaseToolContext>(domains: readonly Dom
           true,
         );
       }
-      const issues = validateInput(action.inputSchema, input);
+      let issues: string[];
+      try {
+        input = decodeToolInput(input, action.inputSchema);
+        issues = validateInput(action.inputSchema, input);
+      } catch (error) {
+        issues = [error instanceof Error ? error.message : String(error)];
+      }
       if (issues.length > 0) {
         return textResult(
           `Invalid input for ${name}.${actionName}: ${issues.join("; ")}.\nExpected schema: ${JSON.stringify(action.inputSchema)}`,

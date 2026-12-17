@@ -1,3 +1,4 @@
+import { decodeToolInput } from "./tools/structured_input.js";
 import type { AgentCaller } from "./types.js";
 
 export const FILE_FORMAT = "misty-file";
@@ -48,7 +49,11 @@ export async function registerTool<Input extends object = Record<string, unknown
   const context = modelContext();
   if (!context) return () => {};
   const controller = new AbortController();
-  await context.registerTool(tool as unknown as PageTool<never>, { signal: controller.signal });
+  const schema = tool.inputSchema;
+  const registered: PageTool<Input> = schema
+    ? { ...tool, execute: (input, options) => tool.execute(decodeToolInput(input, schema), options) }
+    : tool;
+  await context.registerTool(registered, { signal: controller.signal });
   return () => controller.abort();
 }
 

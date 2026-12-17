@@ -46,11 +46,38 @@ describe("registerTool", () => {
 
 describe("file inputs", () => {
   it("marks an input as a Space file, or a list of them", () => {
-    expect(fileInput("The file to open.")).toEqual({ type: "string", format: FILE_FORMAT, description: "The file to open." });
+    expect(fileInput("The file to open.")).toEqual({
+      type: "string",
+      format: FILE_FORMAT,
+      description: "The file to open.",
+    });
     expect(filesInput("The files to merge.")).toEqual({
       type: "array",
       items: { type: "string", format: FILE_FORMAT },
       description: "The files to merge.",
     });
   });
+});
+
+it("decodes declared arrays and objects for registered page tools without changing their caller", async () => {
+  let registered: PageTool;
+  vi.stubGlobal("document", {
+    modelContext: {
+      registerTool: async (page: PageTool) => {
+        registered = page;
+      },
+    },
+  });
+  const execute = vi.fn();
+  await registerTool({
+    ...tool,
+    execute,
+    inputSchema: { type: "object", properties: { ids: { type: "array" }, patch: { type: "object" } } },
+  });
+  const options = { signal: new AbortController().signal };
+  const input = Object.freeze({ ids: '["a"]', patch: '{"title":"[]"}' });
+  registered!.execute(input, options);
+  expect(execute).toHaveBeenCalledWith({ ids: ["a"], patch: { title: "[]" } }, options);
+  expect(() => registered!.execute({ ids: "{}" }, options)).toThrow("expected array");
+  expect(execute).toHaveBeenCalledTimes(1);
 });
